@@ -1,0 +1,142 @@
+:root {
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --primary: #4f46e5;
+  --primary-soft: #eef2ff;
+  --border: #e5e7eb;
+  --good: #16a34a;
+  --good-soft: #dcfce7;
+  --bad: #dc2626;
+  --bad-soft: #fee2e2;
+  --radius: 14px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --primary: #818cf8;
+    --primary-soft: #312e81;
+    --border: #334155;
+    --good: #4ade80;
+    --good-soft: #14532d;
+    --bad: #f87171;
+    --bad-soft: #7f1d1d;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, "Noto Sans Hebrew", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px;
+}
+.brand { color: var(--text); text-decoration: none; font-weight: 700; font-size: 1.1rem; }
+
+.container { width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 16px; flex: 1; }
+.footer { text-align: center; color: var(--muted); padding: 16px; font-size: .9rem; }
+
+h1 { font-size: 1.6rem; margin: 0 0 6px; }
+.subtitle { color: var(--muted); margin: 0 0 24px; }
+
+/* --- רשימת שאלונים --- */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.quiz-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s, border-color .15s;
+  text-align: right;
+  font: inherit;
+  color: inherit;
+}
+.quiz-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.08); border-color: var(--primary); }
+.quiz-card .icon { font-size: 2rem; }
+.quiz-card h2 { font-size: 1.15rem; margin: 8px 0 4px; }
+.quiz-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+.quiz-card .meta { margin-top: 12px; font-size: .85rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.badge { background: var(--primary-soft); color: var(--primary); padding: 2px 10px; border-radius: 999px; font-weight: 600; }
+
+/* --- שאלה --- */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; }
+.progress { height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 8px; }
+.progress > div { height: 100%; background: var(--primary); transition: width .3s; }
+.progress-label { color: var(--muted); font-size: .9rem; margin-bottom: 16px; display: flex; justify-content: space-between; }
+.question { font-size: 1.2rem; font-weight: 600; margin: 0 0 18px; }
+.hint { color: var(--muted); font-size: .9rem; margin: -10px 0 14px; }
+
+.options { display: grid; gap: 10px; }
+.option {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  text-align: right;
+  font: inherit; color: inherit;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.option:hover:not(:disabled) { border-color: var(--primary); }
+.option.selected { border-color: var(--primary); background: var(--primary-soft); }
+.option.correct { border-color: var(--good); background: var(--good-soft); }
+.option.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.option:disabled { cursor: default; }
+.option .mark { margin-inline-start: auto; font-weight: 700; }
+.option[dir="ltr"], .ltr { direction: ltr; text-align: left; }
+
+.text-answer {
+  width: 100%; font: inherit; color: inherit;
+  padding: 12px 14px; border-radius: 10px;
+  border: 2px solid var(--border); background: var(--bg);
+}
+.text-answer:focus { outline: none; border-color: var(--primary); }
+.text-answer.correct { border-color: var(--good); background: var(--good-soft); }
+.text-answer.wrong { border-color: var(--bad); background: var(--bad-soft); }
+
+.feedback { margin-top: 16px; padding: 12px 14px; border-radius: 10px; }
+.feedback.good { background: var(--good-soft); color: var(--good); }
+.feedback.bad { background: var(--bad-soft); color: var(--bad); }
+.feedback .explain { color: var(--text); margin-top: 6px; font-weight: 400; }
+
+.actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+.btn {
+  font: inherit; font-weight: 600;
+  border: none; border-radius: 10px;
+  padding: 10px 20px; cursor: pointer;
+  background: var(--primary); color: #fff;
+}
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.secondary { background: transparent; color: var(--primary); border: 2px solid var(--primary); }
+
+/* --- תוצאות --- */
+.result-score { font-size: 3rem; font-weight: 800; color: var(--primary); margin: 8px 0; }
+.review { margin-top: 24px; display: grid; gap: 10px; }
+.review-item { border-inline-start: 4px solid var(--border); padding: 8px 12px; background: var(--bg); border-radius: 8px; }
+.review-item.good { border-color: var(--good); }
+.review-item.bad { border-color: var(--bad); }
+.review-item small { color: var(--muted); display: block; }
+
+@media (max-width: 480px) {
+  h1 { font-size: 1.35rem; }
+  .card { padding: 18px; }
+}
