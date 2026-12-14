@@ -586,7 +586,7 @@
       const legend = el("div", { class: "legend" },
         legendItem(COLORS.f, null, `$${fText}$`),
         legendItem(COLORS.g, "6 4", "$g(x)$"),
-        legendItem(COLORS.p, null, q.type === "graph-match" ? "הגרף שלכם" : "הבחירה שלכם")
+        legendItem(COLORS.p, null, "הגרף שלכם")
       );
 
       if (q.type === "graph-match") {
@@ -630,10 +630,8 @@
             if (solved || buttons[i].disabled) return;
             selected = i;
             buttons.forEach((b, j) => b.classList.toggle("selected", j === i));
-            preview = o.t;
-            fromSim = false;
-            sim.set(o.t);
-            redraw();
+            // בחירת תשובה לא מציירת אותה על הגרף (כדי לא לגלות את התשובה) -
+            // הגרף הכתום זז רק מהידיות
             checkBtn.disabled = false;
           },
         },
@@ -674,7 +672,7 @@
       } else {
         root.replaceChildren(
           ...header, legend, plot.el, matchBadge,
-          el("p", { class: "hint" }, "בחרו תשובה (הסימולטור יציג מיד את הפונקציה על הגרף) או שחקו עם הידיות:"),
+          el("p", { class: "hint" }, "בחרו תשובה. אפשר לבדוק את עצמכם קודם בסימולטור (מתחת לתשובות):"),
           el("div", { class: "opt-grid" }, buttons),
           el("details", { class: "sim-details" }, el("summary", {}, "🎛️ סימולטור – שחקו עם הפונקציה"), sim.el),
           el("div", { class: "actions" }, checkBtn),
