@@ -69,7 +69,12 @@
       .filter(Boolean)
       .map((part) => {
         if (part.startsWith("$") && part.endsWith("$") && part.length > 1)
-          return el("span", { class: "math", dir: "ltr" }, mathNodes(part.slice(1, -1)));
+        {
+          // נוסחה של f בכחול ושל g בירוק - כמו הקווים בגרף
+          const s = part.slice(1, -1);
+          const fn = /^f(\(|$)/.test(s) ? " fn-f" : /^g(\(|$)/.test(s) ? " fn-g" : "";
+          return el("span", { class: "math" + fn, dir: "ltr" }, mathNodes(s));
+        }
         if (part.startsWith("**") && part.endsWith("**")) return el("strong", {}, part.slice(2, -2));
         return document.createTextNode(part);
       });

@@ -685,7 +685,7 @@
       const cards = opts.map((o, i) => {
         const pl = Plot({ view, width: 320, height: 240, mini: true });
         pl.setCurves([
-          { fn: f, color: COLORS.faint, width: 2 },
+          { fn: f, color: COLORS.f, width: 2, opacity: 0.55 },
           { fn: evalT(o.t, f), color: COLORS.g, dash: "8 5" },
         ]);
         const card = el("button", {
@@ -721,7 +721,7 @@
       root.replaceChildren(
         ...header,
         el("div", { class: "legend" },
-          legendItem(COLORS.faint, null, `$${fText}$`),
+          legendItem(COLORS.f, null, `$${fText}$`),
           legendItem(COLORS.g, "6 4", "הגרף המוצע ל-$g(x)$")
         ),
         el("div", { class: "pick-grid" }, cards),

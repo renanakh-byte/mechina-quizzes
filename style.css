@@ -399,3 +399,13 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .math .sqrt { display: inline-flex; align-items: stretch; white-space: nowrap; }
 .math .sqrt-sign { font-size: 1.15em; line-height: 1; transform: translateY(.04em); margin-inline-end: -1px; }
 .math .radicand { border-top: .09em solid currentColor; padding: .08em .12em 0 .08em; line-height: 1.15; }
+
+/* צבע הנוסחה = צבע הקו בגרף: f כחול, g ירוק */
+.math.fn-f { color: #2563eb; }
+.math.fn-g { color: #16a34a; }
+@media (prefers-color-scheme: dark) {
+  .math.fn-f { color: #60a5fa; }
+  .math.fn-g { color: #4ade80; }
+}
+/* בתשובות, בהסברים וברמזים הנוסחה בצבע הטקסט הרגיל */
+.formula-opt .math, .review .math, .feedback .math, .hint-box .math, .sim-general .math { color: inherit; }
