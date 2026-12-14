@@ -583,6 +583,16 @@
       });
       redraw();
 
+      // הגרף והידיות זה לצד זה (בטלפון - אחד מתחת לשני)
+      const stage = (title) =>
+        el("div", { class: "graph-stage" },
+          el("div", { class: "stage-plot" }, plot.el),
+          el("aside", { class: "stage-side" },
+            el("div", { class: "stage-title" }, "🎛️ ", title),
+            sim.el
+          )
+        );
+
       const legend = el("div", { class: "legend" },
         legendItem(COLORS.f, null, `$${fText}$`),
         legendItem(COLORS.g, "6 4", "$g(x)$"),
@@ -611,9 +621,7 @@
         });
         afterSolve = () => { sim.disable(); revealBtn.style.display = "none"; matchBadge.hidden = true; };
         root.replaceChildren(
-          ...header, legend, plot.el, matchBadge,
-          el("p", { class: "hint" }, "גררו את הידיות הכתומות עד שהגרף הכתום יתלכד עם הגרף המקווקו:"),
-          sim.el,
+          ...header, legend, stage("גררו את הידיות עד שהגרף הכתום יתלכד עם המקווקו"), matchBadge,
           el("div", { class: "actions" }, checkBtn, revealBtn),
           hintBox
         );
@@ -658,27 +666,13 @@
       });
       afterSolve = () => { sim.disable(); matchBadge.hidden = true; };
       // בשאלות מורכבות (או playground: true) הסימולטור פתוח מתחת לגרף
-      const playOpen = q.playground ?? baseKey === "wave";
-      if (playOpen) {
-        root.replaceChildren(
-          ...header, legend, plot.el, matchBadge,
-          el("p", { class: "hint" }, rich("🎛️ גררו את הידיות: הזיזו ומתחו את $f$ עד שהגרף הכתום ייראה בדיוק כמו $g$.")),
-          sim.el,
-          el("p", { class: "hint" }, "ועכשיו בחרו את התשובה הנכונה:"),
-          el("div", { class: "opt-grid" }, buttons),
-          el("div", { class: "actions" }, checkBtn),
-          hintBox
-        );
-      } else {
-        root.replaceChildren(
-          ...header, legend, plot.el, matchBadge,
-          el("p", { class: "hint" }, "בחרו תשובה. אפשר לבדוק את עצמכם קודם בסימולטור (מתחת לתשובות):"),
-          el("div", { class: "opt-grid" }, buttons),
-          el("details", { class: "sim-details" }, el("summary", {}, "🎛️ סימולטור – שחקו עם הפונקציה"), sim.el),
-          el("div", { class: "actions" }, checkBtn),
-          hintBox
-        );
-      }
+      root.replaceChildren(
+        ...header, legend, stage("אפשר להזיז ולמתוח את f עד שהגרף הכתום ייראה כמו g"), matchBadge,
+        el("p", { class: "hint" }, "בחרו את התשובה הנכונה:"),
+        el("div", { class: "opt-grid" }, buttons),
+        el("div", { class: "actions" }, checkBtn),
+        hintBox
+      );
       return;
     }
 

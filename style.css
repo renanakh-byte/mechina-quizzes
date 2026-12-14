@@ -326,3 +326,32 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 @media (max-width: 640px) {
   .axis-grid { grid-template-columns: 1fr; }
 }
+
+/* ============ גרף + ידיות זה לצד זה ============ */
+.container:has(.graph-stage) { max-width: 1240px; }
+.graph-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.stage-plot { min-width: 0; }
+.stage-side {
+  display: flex; flex-direction: column; gap: 8px;
+  min-width: 0;
+}
+.stage-title { font-size: .85rem; color: var(--muted); }
+.stage-side .sim {
+  margin: 0; flex: 1;
+  padding: 12px; gap: 8px;
+  align-content: start;
+}
+.stage-side .axis-grid { grid-template-columns: 1fr; gap: 8px; }
+.stage-side .axis-ctl { padding: 8px 10px 4px; }
+.stage-side .sim-current { font-size: .95rem; }
+.stage-side .sim-switch { padding: 5px 9px; font-size: .85rem; }
+.stage-side .sim-general { font-size: .8rem; }
+
+@media (max-width: 860px) {
+  .graph-stage { grid-template-columns: 1fr; }
+}
