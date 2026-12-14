@@ -475,7 +475,6 @@
 
     return {
       el: el("div", { class: "sim" },
-        el("div", { class: "sim-current" }, "הפונקציה שלכם: ", readout),
         el("div", { class: "axis-grid" }, blocks),
         el("div", { class: "sim-switches" }, toggleEls, resetBtn),
         el("div", { class: "sim-general" }, rich("הצורה הכללית: $g(x) = a·f(b(x - h)) + k$"))
