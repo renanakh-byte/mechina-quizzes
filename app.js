@@ -20,6 +20,33 @@
     return node;
   };
 
+  // חזקות בנוסחה: 2^x או 2^(x - 1) מוצגים כמעריך מורם (בלי הסוגריים)
+  const mathNodes = (src) => {
+    const out = [];
+    let buf = "";
+    for (let i = 0; i < src.length; i++) {
+      if (src[i] !== "^") { buf += src[i]; continue; }
+      let exp = "";
+      if (src[i + 1] === "(") {
+        let depth = 0, j = i + 1;
+        for (; j < src.length; j++) {
+          if (src[j] === "(") depth++;
+          else if (src[j] === ")" && --depth === 0) break;
+        }
+        exp = src.slice(i + 2, j);
+        i = j;
+      } else {
+        const m = /^[-]?[\w.|]+/.exec(src.slice(i + 1));
+        exp = m ? m[0] : "";
+        i += exp.length;
+      }
+      if (buf) out.push(buf), (buf = "");
+      out.push(el("sup", {}, exp));
+    }
+    if (buf) out.push(buf);
+    return out;
+  };
+
   // טקסט עשיר: $...$ = נוסחה (משמאל לימין), **...** = הדגשה
   const rich = (text) =>
     String(text ?? "")
@@ -27,7 +54,7 @@
       .filter(Boolean)
       .map((part) => {
         if (part.startsWith("$") && part.endsWith("$") && part.length > 1)
-          return el("span", { class: "math", dir: "ltr" }, part.slice(1, -1));
+          return el("span", { class: "math", dir: "ltr" }, mathNodes(part.slice(1, -1)));
         if (part.startsWith("**") && part.endsWith("**")) return el("strong", {}, part.slice(2, -2));
         return document.createTextNode(part);
       });

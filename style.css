@@ -355,3 +355,6 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 @media (max-width: 860px) {
   .graph-stage { grid-template-columns: 1fr; }
 }
+
+/* חזקות בנוסחאות: 2^x */
+.math sup { font-size: .8em; line-height: 0; vertical-align: .55em; margin-inline-start: 1px; }

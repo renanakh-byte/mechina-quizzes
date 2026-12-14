@@ -643,7 +643,7 @@
           },
         },
           el("b", { class: "opt-letter" }, LETTERS[i] + "."),
-          el("span", { class: "math" }, "g(x) = " + formula(o.t, baseKey, explicit))
+          rich(`$g(x) = ${formula(o.t, baseKey, explicit)}$`)
         )
       );
       checkBtn.addEventListener("click", () => {
