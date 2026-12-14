@@ -539,9 +539,11 @@
     if (q.type === "graph-formula" || q.type === "graph-match") {
       const plot = Plot({ view, hover: true });
       let preview = q.type === "graph-match" ? T() : null;
+      let fromSim = q.type === "graph-match";
       const matchBadge = el("div", { class: "match-badge", "aria-live": "polite" });
       const redraw = () => {
-        const hit = preview && sameFn(preview, target, f, view);
+        // ההודעה מופיעה רק כשהסטודנט בנה את הגרף בעצמו בכפתורים, לא כשלחץ על תשובה
+        const hit = fromSim && !solved && preview && sameFn(preview, target, f, view);
         matchBadge.replaceChildren(
           ...(hit
             ? [el("strong", {}, rich("🎯 הגרף שלכם מתלכד עם $g$! ")), q.type === "graph-match" ? "לחצו על 'בדיקת תשובה'." : "עכשיו בחרו את התשובה המתאימה."]
@@ -560,7 +562,7 @@
       const controls = q.controls || ["a", "b", "h", "k", ...(usesAbs ? ["absOut", "absIn"] : [])];
       const sim = makeSim(ctx, {
         controls, baseKey, explicit,
-        onChange: (t) => { preview = t; redraw(); },
+        onChange: (t) => { preview = t; fromSim = true; redraw(); },
       });
       redraw();
 
@@ -590,7 +592,7 @@
           revealBtn.style.display = "none";
           succeed(`$g(x) = ${formula(sim.get(), baseKey, explicit)}$`, true);
         });
-        afterSolve = () => { sim.disable(); revealBtn.style.display = "none"; };
+        afterSolve = () => { sim.disable(); revealBtn.style.display = "none"; matchBadge.hidden = true; };
         root.replaceChildren(
           ...header, legend, plot.el, matchBadge,
           el("p", { class: "hint" }, "השתמשו בכפתורים עד שהגרף הכתום יתלכד עם הגרף המקווקו:"),
@@ -612,6 +614,7 @@
             selected = i;
             buttons.forEach((b, j) => b.classList.toggle("selected", j === i));
             preview = o.t;
+            fromSim = false;
             sim.set(o.t);
             redraw();
             checkBtn.disabled = false;
@@ -638,7 +641,7 @@
           fail(ans, o.hint || diffHint(o.t, target, f, view));
         }
       });
-      afterSolve = () => sim.disable();
+      afterSolve = () => { sim.disable(); matchBadge.hidden = true; };
       // בשאלות מורכבות (או playground: true) הסימולטור פתוח מתחת לגרף
       const playOpen = q.playground ?? baseKey === "wave";
       if (playOpen) {
