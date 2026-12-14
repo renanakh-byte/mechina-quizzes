@@ -141,42 +141,105 @@
       return q;
     });
 
-    const state = { i: 0, results: [] };
-    renderQuestion(quiz, questions, state);
+    // results[i] = תוצאת שאלה i (או ריק אם עוד לא נענתה); views[i] = הכרטיס השמור של השאלה
+    const state = { i: 0, results: [], views: [] };
+    goTo(quiz, questions, state, 0);
   }
 
-  const progressBlock = (state, total) => [
-    el("div", { class: "progress" }, el("div", { style: `width:${(state.i / total) * 100}%` })),
-    el("div", { class: "progress-label" },
-      el("span", {}, `שאלה ${state.i + 1} מתוך ${total}`),
-      el("span", {}, `${state.results.filter((r) => r.correct).length} נכונות`)
-    ),
-  ];
+  // ---------- ניווט בין שאלות ----------
+  function goTo(quiz, questions, state, i) {
+    state.i = Math.max(0, Math.min(questions.length - 1, i));
+    if (!state.views[state.i]) state.views[state.i] = renderQuestion(quiz, questions, state, state.i);
+    app.replaceChildren(el("h1", {}, quiz.title), navBar(quiz, questions, state), state.views[state.i]);
+    const inp = state.views[state.i].querySelector(".text-answer:not(:disabled)");
+    if (inp) inp.focus();
+    window.scrollTo(0, 0);
+  }
+
+  function refreshNav(quiz, questions, state) {
+    const old = app.querySelector(".quiz-nav");
+    if (old) old.replaceWith(navBar(quiz, questions, state));
+  }
+
+  function navBar(quiz, questions, state) {
+    const total = questions.length;
+    const answered = state.results.filter(Boolean).length;
+    const good = state.results.filter((r) => r && r.correct).length;
+    const allDone = answered === total;
+    return el("div", { class: "quiz-nav" },
+      el("div", { class: "progress" }, el("div", { style: `width:${(answered / total) * 100}%` })),
+      el("div", { class: "progress-label" },
+        el("span", {}, `שאלה ${state.i + 1} מתוך ${total}`),
+        el("span", {}, `נענו ${answered} · ${good} נכונות בניסיון ראשון`)
+      ),
+      el("div", { class: "nav-row" },
+        el("button", {
+          class: "nav-arrow", disabled: state.i === 0, title: "השאלה הקודמת",
+          onclick: () => goTo(quiz, questions, state, state.i - 1),
+        }, "→ הקודמת"),
+        el("div", { class: "nav-dots" },
+          questions.map((_, j) => {
+            const r = state.results[j];
+            const cls = "nav-dot" + (j === state.i ? " current" : "") + (r ? (r.correct ? " good" : " bad") : "");
+            return el("button", {
+              class: cls,
+              title: r ? (r.correct ? "נענתה נכון" : "נענתה") : "טרם נענתה",
+              "aria-label": `שאלה ${j + 1}`,
+              onclick: () => goTo(quiz, questions, state, j),
+            }, String(j + 1));
+          })
+        ),
+        state.i < total - 1
+          ? el("button", { class: "nav-arrow", title: "השאלה הבאה", onclick: () => goTo(quiz, questions, state, state.i + 1) }, "הבאה ←")
+          : el("button", {
+              class: "nav-arrow finish" + (allDone ? " ready" : ""),
+              onclick: () => {
+                if (!allDone && !confirm(`ענית על ${answered} מתוך ${total} שאלות. לסיים בכל זאת?`)) return;
+                renderResults(quiz, questions, state);
+              },
+            }, "סיום ✓")
+      )
+    );
+  }
 
   const exitBtn = () => el("button", { class: "btn secondary", onclick: () => (location.hash = "") }, "יציאה");
 
-  function makeNextBtn(quiz, questions, state) {
-    const btn = el("button", { class: "btn" }, state.i === questions.length - 1 ? "לתוצאות" : "לשאלה הבאה ←");
+  // כפתור שמופיע אחרי שעונים: לשאלה הבאה שעוד לא נענתה, או לתוצאות
+  function makeNextBtn(quiz, questions, state, idx) {
+    const btn = el("button", { class: "btn" }, "לשאלה הבאה ←");
     btn.style.display = "none";
     btn.addEventListener("click", () => {
-      state.i++;
-      if (state.i < questions.length) renderQuestion(quiz, questions, state);
-      else renderResults(quiz, state);
-      window.scrollTo(0, 0);
+      const n = questions.length;
+      for (let s = 1; s <= n; s++) {
+        const j = (idx + s) % n;
+        if (!state.results[j]) return goTo(quiz, questions, state, j);
+      }
+      renderResults(quiz, questions, state);
     });
+    // הטקסט מתעדכן ברגע שהכפתור מוצג
+    btn.reveal = () => {
+      const left = questions.some((_, j) => j !== idx && !state.results[j]);
+      btn.textContent = left ? "לשאלה הבאה ←" : "לתוצאות";
+      btn.style.display = "";
+    };
     return btn;
   }
 
-  function renderQuestion(quiz, questions, state) {
-    const q = questions[state.i];
-    if (String(q.type).startsWith("graph-")) return renderGraphQuestion(quiz, questions, state);
+  function recordResult(quiz, questions, state, idx, r) {
+    state.results[idx] = r;
+    refreshNav(quiz, questions, state);
+  }
+
+  function renderQuestion(quiz, questions, state, idx) {
+    const q = questions[idx];
+    if (String(q.type).startsWith("graph-")) return renderGraphQuestion(quiz, questions, state, idx);
 
     const total = questions.length;
     let selected = q.type === "multi" ? new Set() : null;
     let answered = false;
 
     const checkBtn = el("button", { class: "btn", disabled: true }, "בדיקה");
-    const nextBtn = makeNextBtn(quiz, questions, state);
+    const nextBtn = makeNextBtn(quiz, questions, state, idx);
     const feedback = el("div");
     let inputArea;
     let optionButtons = [];
@@ -261,7 +324,7 @@
         correctText = [...correctSet].map((c) => labels[c]).join(", ");
       }
 
-      state.results.push({ q: q.q, correct, userAnswerText, correctText, attempts: 1 });
+      recordResult(quiz, questions, state, idx, { q: q.q, correct, userAnswerText, correctText, attempts: 1 });
 
       feedback.replaceChildren(
         el("div", { class: "feedback " + (correct ? "good" : "bad") },
@@ -270,7 +333,7 @@
         )
       );
       checkBtn.style.display = "none";
-      nextBtn.style.display = "";
+      nextBtn.reveal();
       nextBtn.focus();
     }
 
@@ -280,53 +343,49 @@
       q.type === "multi" ? "ייתכנו כמה תשובות נכונות" :
       q.type === "text" ? "תשובה קצרה" : null;
 
-    app.replaceChildren(
-      el("h1", {}, quiz.title),
-      el("div", { class: "card" },
-        progressBlock(state, total),
-        el("p", { class: "question" + (isLatin(q.q) ? " ltr" : "") }, rich(q.q)),
-        hint ? el("p", { class: "hint" }, hint) : null,
-        inputArea,
-        feedback,
-        el("div", { class: "actions" }, checkBtn, nextBtn, exitBtn())
-      )
+    return el("div", { class: "card" },
+      el("p", { class: "question" + (isLatin(q.q) ? " ltr" : "") }, rich(q.q)),
+      hint ? el("p", { class: "hint" }, hint) : null,
+      inputArea,
+      feedback,
+      el("div", { class: "actions" }, checkBtn, nextBtn, exitBtn())
     );
-    if (textInput) textInput.focus();
   }
 
   // ---------- שאלת גרף ----------
-  function renderGraphQuestion(quiz, questions, state) {
-    const q = questions[state.i];
-    const nextBtn = makeNextBtn(quiz, questions, state);
+  function renderGraphQuestion(quiz, questions, state, idx) {
+    const q = questions[idx];
+    const nextBtn = makeNextBtn(quiz, questions, state, idx);
     const body = el("div", { class: "graph-q" });
-    app.replaceChildren(
-      el("h1", {}, quiz.title),
-      el("div", { class: "card" },
-        progressBlock(state, questions.length),
-        body,
-        el("div", { class: "actions nav-actions" }, nextBtn, exitBtn())
-      )
+    const card = el("div", { class: "card" },
+      body,
+      el("div", { class: "actions nav-actions" }, nextBtn, exitBtn())
     );
     try {
       window.GraphQ.mount(body, q, {
         el, rich, shuffle,
         onSolved: (r) => {
-          state.results.push(r);
-          nextBtn.style.display = "";
+          recordResult(quiz, questions, state, idx, r);
+          nextBtn.reveal();
         },
       });
     } catch (err) {
       body.replaceChildren(el("div", { class: "feedback bad" }, "שגיאה בהגדרת השאלה: " + err.message));
-      nextBtn.style.display = "";
+      nextBtn.reveal();
     }
+    return card;
   }
 
   // ---------- תוצאות ----------
-  function renderResults(quiz, state) {
-    const total = state.results.length;
-    const good = state.results.filter((r) => r.correct).length;
+  function renderResults(quiz, questions, state) {
+    window.scrollTo(0, 0);
+    const total = questions.length;
+    const results = questions.map((qq, i) =>
+      state.results[i] || { q: qq.q, correct: false, skipped: true, attempts: 0, userAnswerText: "", correctText: "" }
+    );
+    const good = results.filter((r) => r.correct).length;
     const pct = total ? Math.round((good / total) * 100) : 0;
-    const retryMode = state.results.some((r) => r.attempts > 1) || quiz.questions.some((q) => String(q.type).startsWith("graph-"));
+    const retryMode = results.some((r) => r.attempts > 1) || quiz.questions.some((q) => String(q.type).startsWith("graph-"));
     saveBest(quiz.id, pct);
 
     const msg =
@@ -346,13 +405,18 @@
           el("button", { class: "btn secondary", onclick: () => (location.hash = "") }, "לכל השאלונים")
         ),
         el("div", { class: "review" },
-          state.results.map((r, i) =>
-            el("div", { class: "review-item " + (r.correct ? "good" : "bad") },
-              el("div", {}, `${i + 1}. `, rich(r.q)),
-              el("small", {}, r.attempts > 1 ? "התשובה הראשונה שלך: " : "התשובה שלך: ", rich(r.userAnswerText)),
-              r.attempts > 1 ? el("small", {}, `נפתר אחרי ${r.attempts} ניסיונות`) : null,
-              r.correct ? null : el("small", {}, "התשובה הנכונה: ", rich(r.correctText))
-            )
+          results.map((r, i) =>
+            r.skipped
+              ? el("div", { class: "review-item skipped" },
+                  el("div", {}, `${i + 1}. `, rich(r.q.replace(/\{f\}/g, "$f(x)$").replace(/\{g\}/g, "$g(x)$").replace(/\{p\}/g, "הנקודה"))),
+                  el("small", {}, "לא נענתה")
+                )
+              : el("div", { class: "review-item " + (r.correct ? "good" : "bad") },
+                  el("div", {}, `${i + 1}. `, rich(r.q)),
+                  el("small", {}, r.attempts > 1 ? "התשובה הראשונה שלך: " : "התשובה שלך: ", rich(r.userAnswerText)),
+                  r.attempts > 1 ? el("small", {}, `נפתר אחרי ${r.attempts} ניסיונות`) : null,
+                  r.correct ? null : el("small", {}, "התשובה הנכונה: ", rich(r.correctText))
+                )
           )
         )
       )

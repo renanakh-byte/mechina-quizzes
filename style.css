@@ -358,3 +358,39 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 
 /* חזקות בנוסחאות: 2^x */
 .math sup { font-size: .8em; line-height: 0; vertical-align: .55em; margin-inline-start: 1px; }
+
+/* ============ ניווט בין שאלות ============ */
+.quiz-nav {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px 12px; margin-bottom: 14px;
+}
+.quiz-nav .progress-label { margin-bottom: 10px; }
+.nav-row { display: flex; align-items: center; gap: 10px; }
+.nav-dots { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.nav-dot {
+  width: 34px; height: 34px; border-radius: 50%;
+  font: 600 .88rem Arial, sans-serif; color: var(--text);
+  background: var(--bg); border: 2px solid var(--border); cursor: pointer;
+  transition: border-color .15s, transform .05s;
+}
+.nav-dot:hover { border-color: var(--primary); }
+.nav-dot:active { transform: scale(.94); }
+.nav-dot.good { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.nav-dot.bad { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+.nav-dot.current { box-shadow: 0 0 0 3px var(--primary); border-color: var(--primary); }
+.nav-arrow {
+  font-family: inherit; font-weight: 600; font-size: .92rem; white-space: nowrap;
+  color: var(--primary); background: transparent;
+  border: 2px solid var(--primary); border-radius: 10px; padding: 7px 14px; cursor: pointer;
+}
+.nav-arrow:disabled { opacity: .35; cursor: default; }
+.nav-arrow.finish.ready { background: var(--primary); color: #fff; }
+.review-item.skipped { border-color: var(--muted); opacity: .75; }
+@media (prefers-color-scheme: dark) {
+  .nav-dot.bad { background: #422006; color: #fde68a; }
+}
+@media (max-width: 560px) {
+  .nav-row { flex-wrap: wrap; justify-content: space-between; }
+  .nav-dots { order: -1; flex-basis: 100%; margin-bottom: 6px; }
+  .nav-dot { width: 30px; height: 30px; font-size: .8rem; }
+}
