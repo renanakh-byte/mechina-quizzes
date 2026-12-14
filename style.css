@@ -160,7 +160,7 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
   border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom; /* גלילה עם האצבע גם מעל הגרף */
 }
 .plot { display: block; width: 100%; height: auto; }
 .plot .grid line { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 4; }
@@ -409,3 +409,28 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 }
 /* בתשובות, בהסברים וברמזים הנוסחה בצבע הטקסט הרגיל */
 .formula-opt .math, .review .math, .feedback .math, .hint-box .math, .sim-general .math { color: inherit; }
+
+/* ============ טלפון ============ */
+@media (max-width: 860px) {
+  /* הגרף נשאר צמוד למעלה בזמן גלילה לידיות - רואים את השינוי תוך כדי גרירה */
+  .graph-stage .stage-plot {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--card);
+    padding: 6px 0;
+  }
+  .graph-stage .stage-plot .plot-wrap { box-shadow: 0 6px 14px rgba(0,0,0,.12); }
+}
+@media (max-width: 560px) {
+  .container { padding: 16px 10px; }
+  .card { padding: 14px; }
+  .quiz-nav { padding: 12px; }
+  /* מספרים גדולים יותר על הצירים (ה-SVG מוקטן בטלפון) */
+  .plot .ticks text { font-size: 24px; }
+  .plot .ticks .axis-name { font-size: 26px; }
+  .plot .pt-label { font-size: 24px; stroke-width: 7px; }
+  /* שאלות "איזה גרף": שני גרפים בשורה */
+  .pick-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pick-letter { width: 22px; height: 22px; font-size: .78rem; top: 4px; right: 5px; }
+  .axis-ctl { padding: 8px 10px 4px; }
+  .question { font-size: 1.08rem; }
+}
