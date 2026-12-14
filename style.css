@@ -249,3 +249,34 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .graph-q .hint { margin: 14px 0 10px; }
 .graph-q .question { margin-bottom: 10px; }
 .opt-letter { direction: ltr; unicode-bidi: isolate; }
+
+/* ============ לוח כפתורי סימולטור ============ */
+.sim-pad { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+.pad-group { display: grid; gap: 6px; }
+.pad-title { font-size: .8rem; font-weight: 700; color: var(--muted); }
+.pad-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.pad-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; font-size: .9rem; color: var(--text);
+  background: var(--card); border: 1.5px solid var(--border); border-radius: 10px;
+  padding: 7px 12px; cursor: pointer;
+  transition: border-color .15s, background .15s, transform .05s;
+}
+.pad-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+.pad-btn:active:not(:disabled) { transform: scale(.96); }
+.pad-btn:disabled { opacity: .45; cursor: default; }
+.pad-btn.reset { color: var(--muted); }
+.pad-icon { font-size: 1.1rem; line-height: 1; color: var(--primary); }
+.sim-toggles { display: grid; gap: 6px; }
+.sim-fine summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+.sim-fine[open] summary { margin-bottom: 8px; }
+.sim-fine .sim-row { margin-bottom: 8px; }
+.sim-current { font-size: 1.05rem; }
+.match-badge {
+  margin-top: 10px; padding: 10px 14px; border-radius: 10px;
+  background: var(--good-soft); color: var(--good);
+}
+.match-badge[hidden] { display: none; }
+@media (max-width: 560px) {
+  .pad-btn { padding: 8px 10px; }
+}

@@ -359,11 +359,32 @@
 
   // ---------- סימולטור (מכוונים) ----------
   const SLIDERS = {
-    a: { min: -3, max: 3, step: 0.5, label: "a – מתיחה/כיווץ אנכי (שלילי = שיקוף לציר x)" },
-    b: { min: -3, max: 3, step: 0.5, label: "b – מתיחה/כיווץ אופקי (שלילי = שיקוף לציר y)" },
-    h: { min: -6, max: 6, step: 0.5, label: "h – הזזה ימינה (+) / שמאלה (−)" },
-    k: { min: -6, max: 6, step: 0.5, label: "k – הזזה למעלה (+) / למטה (−)" },
+    a: { min: -4, max: 4, step: 0.25, label: "a – מתיחה/כיווץ אנכי (שלילי = שיקוף לציר x)" },
+    b: { min: -4, max: 4, step: 0.25, label: "b – מתיחה/כיווץ אופקי (שלילי = שיקוף לציר y)" },
+    h: { min: -7, max: 7, step: 0.5, label: "h – הזזה ימינה (+) / שמאלה (−)" },
+    k: { min: -7, max: 7, step: 0.5, label: "k – הזזה למעלה (+) / למטה (−)" },
   };
+  const clampKey = (key, v) => Math.min(SLIDERS[key].max, Math.max(SLIDERS[key].min, v));
+
+  // כפתורי פעולה: כל לחיצה מפעילה טרנספורמציה אחת על הפונקציה הנוכחית
+  const ACTIONS = [
+    { group: "הזזה", items: [
+      { icon: "⬆", label: "למעלה", key: "k", op: (t) => ({ k: t.k + 1 }) },
+      { icon: "⬇", label: "למטה", key: "k", op: (t) => ({ k: t.k - 1 }) },
+      { icon: "➡", label: "ימינה", key: "h", op: (t) => ({ h: t.h + 1 }) },
+      { icon: "⬅", label: "שמאלה", key: "h", op: (t) => ({ h: t.h - 1 }) },
+    ] },
+    { group: "מתיחה וכיווץ", items: [
+      { icon: "↕", label: "מתיחה אנכית ×2", key: "a", op: (t) => ({ a: t.a * 2 }) },
+      { icon: "↕", label: "כיווץ אנכי ÷2", key: "a", op: (t) => ({ a: t.a / 2 }) },
+      { icon: "↔", label: "מתיחה אופקית ×2", key: "b", op: (t) => ({ b: t.b / 2 }) },
+      { icon: "↔", label: "כיווץ אופקי ÷2", key: "b", op: (t) => ({ b: t.b * 2 }) },
+    ] },
+    { group: "שיקוף", items: [
+      { icon: "⇅", label: "שיקוף לציר x", key: "a", op: (t) => ({ a: -t.a }) },
+      { icon: "⇄", label: "שיקוף לציר y", key: "b", op: (t) => ({ b: -t.b }) },
+    ] },
+  ];
   const TOGGLES = {
     absOut: "$|f(x)|$ – ערך מוחלט על כל הפונקציה",
     absIn: "$f(|x|)$ – ערך מוחלט על x",
@@ -375,6 +396,7 @@
     const inputs = {}, outs = {};
     const readout = el("div", { class: "sim-readout math" });
     const rows = [];
+    const toggleRows = [];
     for (const key of controls) {
       if (SLIDERS[key]) {
         const s = SLIDERS[key];
@@ -392,9 +414,46 @@
           onchange: () => { t = { ...t, [key]: inp.checked }; sync(); onChange(t); },
         });
         inputs[key] = inp;
-        rows.push(el("label", { class: "sim-toggle" }, inp, el("span", {}, rich(TOGGLES[key]))));
+        toggleRows.push(el("label", { class: "sim-toggle" }, inp, el("span", {}, rich(TOGGLES[key]))));
       }
     }
+    // לוח כפתורים
+    const actionBtns = [];
+    const pad = el("div", { class: "sim-pad" },
+      ACTIONS.map((grp) => {
+        const items = grp.items.filter((it) => controls.includes(it.key));
+        if (!items.length) return null;
+        return el("div", { class: "pad-group" },
+          el("div", { class: "pad-title" }, grp.group),
+          el("div", { class: "pad-btns" },
+            items.map((it) => {
+              const btn = el("button", {
+                type: "button", class: "pad-btn", title: it.label,
+                onclick: () => {
+                  const upd = it.op(t);
+                  for (const k in upd) upd[k] = clampKey(k, upd[k]);
+                  t = { ...t, ...upd };
+                  sync();
+                  onChange(t);
+                },
+              }, el("span", { class: "pad-icon" }, it.icon), el("span", {}, it.label));
+              actionBtns.push(btn);
+              return btn;
+            })
+          )
+        );
+      }),
+      (() => {
+        const btn = el("button", {
+          type: "button", class: "pad-btn reset",
+          onclick: () => { t = T(); sync(); onChange(t); },
+        }, el("span", { class: "pad-icon" }, "↺"), el("span", {}, "איפוס"));
+        actionBtns.push(btn);
+        return el("div", { class: "pad-group" }, el("div", { class: "pad-title" }, " "), el("div", { class: "pad-btns" }, btn));
+      })()
+    );
+    const fine = el("details", { class: "sim-fine" }, el("summary", {}, "כוונון עדין (מכוונים)"), rows);
+
     function sync() {
       for (const key in inputs) {
         if (SLIDERS[key]) { inputs[key].value = t[key]; outs[key].textContent = fmt(t[key]); }
@@ -405,13 +464,18 @@
     sync();
     return {
       el: el("div", { class: "sim" },
-        el("div", { class: "sim-general" }, rich("הצורה הכללית: $g(x) = a·f(b(x - h)) + k$")),
-        rows,
-        el("div", { class: "sim-current" }, "הפונקציה שלכם: ", readout)
+        el("div", { class: "sim-current" }, "הפונקציה שלכם: ", readout),
+        pad,
+        toggleRows.length ? el("div", { class: "sim-toggles" }, el("div", { class: "pad-title" }, "ערך מוחלט"), toggleRows) : null,
+        fine,
+        el("div", { class: "sim-general" }, rich("הצורה הכללית: $g(x) = a·f(b(x - h)) + k$"))
       ),
       set(nt) { t = T(nt); sync(); },
       get: () => t,
-      disable() { for (const key in inputs) inputs[key].disabled = true; },
+      disable() {
+        for (const key in inputs) inputs[key].disabled = true;
+        actionBtns.forEach((b) => (b.disabled = true));
+      },
     };
   }
 
@@ -475,12 +539,21 @@
     if (q.type === "graph-formula" || q.type === "graph-match") {
       const plot = Plot({ view, hover: true });
       let preview = q.type === "graph-match" ? T() : null;
-      const redraw = () =>
+      const matchBadge = el("div", { class: "match-badge", "aria-live": "polite" });
+      const redraw = () => {
+        const hit = preview && sameFn(preview, target, f, view);
+        matchBadge.replaceChildren(
+          ...(hit
+            ? [el("strong", {}, rich("🎯 הגרף שלכם מתלכד עם $g$! ")), q.type === "graph-match" ? "לחצו על 'בדיקת תשובה'." : "עכשיו בחרו את התשובה המתאימה."]
+            : [])
+        );
+        matchBadge.hidden = !hit;
         plot.setCurves([
           { fn: f, color: COLORS.f, name: "f" },
           ...(preview ? [{ fn: evalT(preview, f), color: COLORS.p, width: 2.5, opacity: 0.9, name: "שלכם" }] : []),
           { fn: gFn, color: COLORS.g, dash: "10 7", name: "g" },
         ]);
+      };
 
       const distractors = (q.distractors || []).map((d) => ({ t: T(d), hint: d.hint, ok: false }));
       const usesAbs = [target, ...distractors.map((d) => d.t)].some((t) => t.absOut || t.absIn);
@@ -519,8 +592,8 @@
         });
         afterSolve = () => { sim.disable(); revealBtn.style.display = "none"; };
         root.replaceChildren(
-          ...header, legend, plot.el,
-          el("p", { class: "hint" }, "הזיזו את המכוונים עד שהגרף הכתום יתלכד עם הגרף המקווקו:"),
+          ...header, legend, plot.el, matchBadge,
+          el("p", { class: "hint" }, "השתמשו בכפתורים עד שהגרף הכתום יתלכד עם הגרף המקווקו:"),
           sim.el,
           el("div", { class: "actions" }, checkBtn, revealBtn),
           hintBox
@@ -566,14 +639,28 @@
         }
       });
       afterSolve = () => sim.disable();
-      root.replaceChildren(
-        ...header, legend, plot.el,
-        el("p", { class: "hint" }, "בחרו תשובה (הסימולטור יציג מיד את הפונקציה על הגרף) או שחקו במכוונים:"),
-        el("div", { class: "opt-grid" }, buttons),
-        el("details", { class: "sim-details" }, el("summary", {}, "🎛️ סימולטור – שחקו במכוונים"), sim.el),
-        el("div", { class: "actions" }, checkBtn),
-        hintBox
-      );
+      // בשאלות מורכבות (או playground: true) הסימולטור פתוח מתחת לגרף
+      const playOpen = q.playground ?? baseKey === "wave";
+      if (playOpen) {
+        root.replaceChildren(
+          ...header, legend, plot.el, matchBadge,
+          el("p", { class: "hint" }, rich("🎛️ שחקו עם הכפתורים: נסו להזיז ולמתוח את $f$ עד שהגרף הכתום ייראה בדיוק כמו $g$.")),
+          sim.el,
+          el("p", { class: "hint" }, "ועכשיו בחרו את התשובה הנכונה:"),
+          el("div", { class: "opt-grid" }, buttons),
+          el("div", { class: "actions" }, checkBtn),
+          hintBox
+        );
+      } else {
+        root.replaceChildren(
+          ...header, legend, plot.el, matchBadge,
+          el("p", { class: "hint" }, "בחרו תשובה (הסימולטור יציג מיד את הפונקציה על הגרף) או שחקו בכפתורים:"),
+          el("div", { class: "opt-grid" }, buttons),
+          el("details", { class: "sim-details" }, el("summary", {}, "🎛️ סימולטור – שחקו עם הפונקציה"), sim.el),
+          el("div", { class: "actions" }, checkBtn),
+          hintBox
+        );
+      }
       return;
     }
 

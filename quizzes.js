@@ -138,6 +138,7 @@ window.QUIZZES = [
         type: "graph-formula",
         base: "abs",
         explicit: true,
+        playground: true,
         q: "נתונה {f}. מהי $g$?",
         target: { a: -2, h: -1, k: 3 },
         distractors: [{ a: -2, h: 1, k: 3 }, { a: -0.5, h: -1, k: 3 }, { a: 2, h: -1, k: 3 }],
