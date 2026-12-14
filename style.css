@@ -394,3 +394,8 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
   .nav-dots { order: -1; flex-basis: 100%; margin-bottom: 6px; }
   .nav-dot { width: 30px; height: 30px; font-size: .8rem; }
 }
+
+/* שורש: √ עם קו מעל הביטוי */
+.math .sqrt { display: inline-flex; align-items: stretch; white-space: nowrap; }
+.math .sqrt-sign { font-size: 1.15em; line-height: 1; transform: translateY(.04em); margin-inline-end: -1px; }
+.math .radicand { border-top: .09em solid currentColor; padding: .08em .12em 0 .08em; line-height: 1.15; }

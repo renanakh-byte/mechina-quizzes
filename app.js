@@ -20,30 +20,45 @@
     return node;
   };
 
-  // חזקות בנוסחה: 2^x או 2^(x - 1) מוצגים כמעריך מורם (בלי הסוגריים)
+  // עיצוב נוסחאות:
+  //   2^x , 2^(x - 1)  -> מעריך מורם (בלי הסוגריים)
+  //   √x , √(x - 2)    -> סימן שורש עם קו מעל הביטוי שבתוכו (בלי הסוגריים)
   const mathNodes = (src) => {
     const out = [];
     let buf = "";
-    for (let i = 0; i < src.length; i++) {
-      if (src[i] !== "^") { buf += src[i]; continue; }
-      let exp = "";
-      if (src[i + 1] === "(") {
-        let depth = 0, j = i + 1;
+    const flush = () => { if (buf) { out.push(buf); buf = ""; } };
+    // מחזיר את הביטוי שאחרי האופרטור: (…) מאוזן, או מילה/מספר אחד
+    const group = (start) => {
+      if (src[start] === "(") {
+        let depth = 0, j = start;
         for (; j < src.length; j++) {
           if (src[j] === "(") depth++;
           else if (src[j] === ")" && --depth === 0) break;
         }
-        exp = src.slice(i + 2, j);
-        i = j;
-      } else {
-        const m = /^[-]?[\w.|]+/.exec(src.slice(i + 1));
-        exp = m ? m[0] : "";
-        i += exp.length;
+        return [src.slice(start + 1, j), j + 1];
       }
-      if (buf) out.push(buf), (buf = "");
-      out.push(el("sup", {}, exp));
+      const m = /^-?[\w.|]+/.exec(src.slice(start));
+      const s = m ? m[0] : "";
+      return [s, start + s.length];
+    };
+    let i = 0;
+    while (i < src.length) {
+      const c = src[i];
+      if (c === "^" || c === "√") {
+        const [inner, next] = group(i + 1);
+        flush();
+        out.push(
+          c === "^"
+            ? el("sup", {}, mathNodes(inner))
+            : el("span", { class: "sqrt" }, el("span", { class: "sqrt-sign" }, "√"), el("span", { class: "radicand" }, mathNodes(inner)))
+        );
+        i = next;
+        continue;
+      }
+      buf += c;
+      i++;
     }
-    if (buf) out.push(buf);
+    flush();
     return out;
   };
 
