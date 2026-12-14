@@ -519,6 +519,8 @@
     let attempts = 0, solved = false, firstAnswer = null, correctText = `$${gText}$`;
     const hintBox = el("div", { "aria-live": "polite" });
     const checkBtn = el("button", { class: "btn check-btn", disabled: true }, "✓ בדיקת תשובה");
+    // בשאלות בחירה הבדיקה מיידית בלחיצה על תשובה, ולכן אין צורך בכפתור
+    if (q.type !== "graph-match") checkBtn.style.display = "none";
     let afterSolve = () => {};
 
     function fail(answerText, msg) {
@@ -640,6 +642,7 @@
             // בחירת תשובה לא מציירת אותה על הגרף (כדי לא לגלות את התשובה) -
             // הגרף הכתום זז רק מהידיות
             checkBtn.disabled = false;
+            checkBtn.click(); // בדיקה מיידית בלחיצה
           },
         },
           el("b", { class: "opt-letter" }, LETTERS[i] + "."),
@@ -693,6 +696,7 @@
             selected = i;
             cards.forEach((c, j) => c.classList.toggle("selected", j === i));
             checkBtn.disabled = false;
+            checkBtn.click();
           },
         }, el("span", { class: "pick-letter" }, LETTERS[i]), pl.el);
         return card;
@@ -748,6 +752,7 @@
             buttons.forEach((b, j) => b.classList.toggle("selected", j === i));
             plot.setPoints([fPoint, { x: o.x, y: o.y, color: COLORS.p, hollow: true }]);
             checkBtn.disabled = false;
+            checkBtn.click();
           },
         },
           el("b", { class: "opt-letter" }, LETTERS[i] + "."),

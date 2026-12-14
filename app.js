@@ -239,6 +239,8 @@
     let answered = false;
 
     const checkBtn = el("button", { class: "btn", disabled: true }, "בדיקה");
+    // בחירה מרובה עם תשובה אחת / נכון-לא נכון: הבדיקה מיידית בלחיצה, אין צורך בכפתור
+    if (q.type === "choice" || q.type === "truefalse") checkBtn.style.display = "none";
     const nextBtn = makeNextBtn(quiz, questions, state, idx);
     const feedback = el("div");
     let inputArea;
@@ -282,6 +284,7 @@
               b.classList.toggle("selected", q.type === "multi" ? selected.has(j) : selected === j)
             );
             updateCheck();
+            if (q.type !== "multi") check(); // בדיקה מיידית בלחיצה
           },
         }, text)
       );
