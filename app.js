@@ -27,7 +27,59 @@
   // עיצוב נוסחאות:
   //   2^x , 2^(x - 1)  -> מעריך מורם (בלי הסוגריים)
   //   √x , √(x - 2)    -> סימן שורש עם קו מעל הביטוי שבתוכו (בלי הסוגריים)
+  // שבר: a / b  ->  מונה מעל מכנה עם קו שבר אופקי.
+  // המונה: הביטוי שצמוד משמאל ל-/ (כולל מכפלות עם ·), המכנה: מילה/מספר/פונקציה או (...)
+  const TERM_CH = /[\w.°²³⁴⁻¹₀-₉∛√^|α-ωΑ-Ω']/;
+  function findFraction(src) {
+    const i = src.indexOf("/");
+    if (i < 0) return null;
+    // --- מונה (סריקה אחורה) ---
+    let j = i - 1;
+    while (j >= 0 && src[j] === " ") j--;
+    const numEnd = j + 1;
+    for (;;) {
+      if (src[j] === ")") {
+        let d = 0;
+        for (; j >= 0; j--) { if (src[j] === ")") d++; else if (src[j] === "(" && --d === 0) break; }
+        j--;
+        while (j >= 0 && TERM_CH.test(src[j])) j--;
+      } else if (j >= 0 && TERM_CH.test(src[j])) {
+        while (j >= 0 && TERM_CH.test(src[j])) j--;
+        if (src[j] === ")") continue;
+      } else break;
+      if (src[j] === "·") { j--; continue; }
+      break;
+    }
+    const numStart = j + 1;
+    // --- מכנה (סריקה קדימה) ---
+    let k = i + 1;
+    while (k < src.length && src[k] === " ") k++;
+    const denStart = k;
+    const matchParen = (a) => { let d = 0, m = a; for (; m < src.length; m++) { if (src[m] === "(") d++; else if (src[m] === ")" && --d === 0) break; } return m; };
+    if (src[k] === "(") k = matchParen(k) + 1;
+    else {
+      while (k < src.length && TERM_CH.test(src[k])) k++;
+      if (src[k] === "(") k = matchParen(k) + 1;
+    }
+    if (numStart >= numEnd || denStart >= k) return null;
+    const unwrap = (t) => {
+      if (t[0] !== "(" || t[t.length - 1] !== ")") return t;
+      let d = 0;
+      for (let m = 0; m < t.length; m++) { if (t[m] === "(") d++; else if (t[m] === ")" && --d === 0 && m < t.length - 1) return t; }
+      return t.slice(1, -1);
+    };
+    return { before: src.slice(0, numStart), num: unwrap(src.slice(numStart, numEnd)), den: unwrap(src.slice(denStart, k)), after: src.slice(k) };
+  }
+
   const mathNodes = (src) => {
+    const fr = findFraction(src);
+    if (fr) {
+      return [
+        ...mathNodes(fr.before),
+        el("span", { class: "frac" }, el("span", { class: "frac-num" }, mathNodes(fr.num)), el("span", { class: "frac-den" }, mathNodes(fr.den))),
+        ...mathNodes(fr.after),
+      ];
+    }
     const out = [];
     let buf = "";
     const flush = () => { if (buf) { out.push(buf); buf = ""; } };
