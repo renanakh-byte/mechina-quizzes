@@ -435,16 +435,19 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
   .question { font-size: 1.08rem; }
 }
 
-/* ---------- קישורים לשיתוף ---------- */
-.share-box { margin-top: 32px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; background: var(--card); }
-.share-box summary { cursor: pointer; font-weight: 600; color: var(--muted); }
-.share-box[open] summary { margin-bottom: 8px; }
-.share-list { display: grid; gap: 8px; }
-.share-row { display: grid; grid-template-columns: minmax(120px, auto) 1fr auto; gap: 10px; align-items: center; }
-.share-label { font-weight: 600; font-size: .92rem; }
-.share-url { font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; unicode-bidi: isolate; }
-.copy-btn { padding: 6px 12px; font-size: .85rem; }
-@media (max-width: 560px) {
-  .share-row { grid-template-columns: 1fr auto; }
-  .share-url { grid-column: 1 / -1; grid-row: 2; }
-}
+/* ---------- מצב מורה: קישורים לשיתוף ---------- */
+.teacher-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px;
+  background: var(--primary-soft); color: var(--text); border-radius: 12px; padding: 10px 14px; margin-bottom: 18px; font-size: .9rem; }
+.teacher-bar a { color: var(--primary); font-weight: 600; white-space: nowrap; }
+.copy-btn { font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--primary); background: var(--card); color: var(--primary); white-space: nowrap; }
+.copy-btn:hover { background: var(--primary); color: #fff; }
+.card-share { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.badge.muted { background: var(--border); color: var(--muted); }
+.topic-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -12px 0 20px; font-size: .9rem; color: var(--muted); }
+.topic-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 4px 3px 12px; color: var(--text); font-weight: 600; }
+.topic-chip .copy-btn { padding: 2px 8px; }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.title-row h1 { margin-bottom: 0; }
+.title-row + .quiz-nav { margin-top: 16px; }

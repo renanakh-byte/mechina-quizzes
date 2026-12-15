@@ -107,21 +107,47 @@
     } catch { /* אין גישה לאחסון - לא נורא */ }
   };
 
-  // ---------- קישורים מוגבלים (לשיתוף עם מרצים) ----------
+  // ---------- קישורים מוגבלים (לשיתוף עם סטודנטים ומרצים) ----------
   //   ?quiz=transformations        -> רק השאלון הזה (אפשר כמה: ?quiz=a,b)
   //   ?topic=פונקציות              -> רק השאלונים שה-topic שלהם "פונקציות"
   //   בלי פרמטר                    -> כל השאלונים, חוץ מאלה שסומנו hidden: true
+  //   ?teacher                     -> מצב מורה: רואים הכל (גם hidden) + כפתורי העתקת קישור.
+  //                                   הדפדפן זוכר את המצב; ?teacher=off מבטל.
   const params = new URLSearchParams(location.search);
   const onlyQuiz = (params.get("quiz") || "").split(",").map((s) => s.trim()).filter(Boolean);
   const onlyTopic = (params.get("topic") || "").trim();
   const topicsOf = (q) => [].concat(q.topic || []);
   const limited = onlyQuiz.length > 0 || onlyTopic !== "";
+
+  const TEACHER_KEY = "mechina-teacher";
+  if (params.has("teacher")) {
+    try {
+      if (params.get("teacher") === "off") localStorage.removeItem(TEACHER_KEY);
+      else localStorage.setItem(TEACHER_KEY, "1");
+    } catch { /* אין אחסון */ }
+  }
+  let teacher = params.has("teacher") && params.get("teacher") !== "off";
+  try { teacher = teacher || (params.get("teacher") !== "off" && localStorage.getItem(TEACHER_KEY) === "1"); } catch { }
+
   const visible = onlyQuiz.length ? quizzes.filter((q) => onlyQuiz.includes(q.id))
     : onlyTopic ? quizzes.filter((q) => topicsOf(q).includes(onlyTopic))
+    : teacher ? quizzes
     : quizzes.filter((q) => !q.hidden);
 
   const siteUrl = location.origin + location.pathname;
   const shareUrl = (key, value) => `${siteUrl}?${key}=${encodeURIComponent(value)}`;
+
+  // כפתור שמעתיק קישור (לא מפעיל את מה שמתחתיו)
+  const copyBtn = (url, label = "🔗 העתקת קישור") => {
+    const btn = el("button", { class: "copy-btn", type: "button", title: decodeURIComponent(url) }, label);
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      try { await navigator.clipboard.writeText(url); btn.textContent = "הועתק ✓"; }
+      catch { window.prompt("העתיקו את הקישור:", url); }
+      setTimeout(() => (btn.textContent = label), 1800);
+    });
+    return btn;
+  };
 
   // ---------- ניתוב פשוט לפי # ----------
   function route() {
@@ -147,51 +173,45 @@
       );
       return;
     }
-    const title = onlyTopic ? `שאלונים בנושא: ${onlyTopic}` : visible.length === 1 && limited ? "השאלון שלכם" : "בחרו שאלון";
+    const showTeacher = teacher && !limited;
+    const title = onlyTopic ? `שאלונים בנושא: ${onlyTopic}` : visible.length === 1 && limited ? "השאלון שלכם" : showTeacher ? "כל השאלונים" : "בחרו שאלון";
+    const topics = [...new Set(quizzes.flatMap(topicsOf))];
+    const open = (q) => (location.hash = "/" + q.id);
     app.replaceChildren(
+      showTeacher ? teacherBar() : null,
       el("h1", {}, title),
       el("p", { class: "subtitle" }, visible.length === 1 ? "שאלון אחד זמין" : `${visible.length} שאלונים זמינים`),
+      showTeacher && topics.length
+        ? el("div", { class: "topic-links" },
+            el("span", {}, "קישור לנושא שלם:"),
+            topics.map((t) => el("span", { class: "topic-chip" }, t, copyBtn(shareUrl("topic", t), "🔗"))))
+        : null,
       el("div", { class: "grid" },
         visible.map((q) =>
-          el("button", { class: "quiz-card", onclick: () => (location.hash = "/" + q.id) },
+          el("div", {
+            class: "quiz-card", role: "button", tabindex: "0",
+            onclick: () => open(q),
+            onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(q); } },
+          },
             el("div", { class: "icon" }, q.icon || "📝"),
             el("h2", {}, q.title),
             el("p", {}, q.description || ""),
             el("div", { class: "meta" },
               el("span", {}, `${q.questions.length} שאלות`),
+              showTeacher && q.hidden ? el("span", { class: "badge muted" }, "מוסתר") : null,
               q.id in best ? el("span", { class: "badge" }, `שיא: ${best[q.id]}%`) : null
-            )
+            ),
+            showTeacher ? el("div", { class: "card-share" }, copyBtn(shareUrl("quiz", q.id))) : null
           )
         )
-      ),
-      limited ? null : shareBox()
+      )
     );
   }
 
-  // רשימת קישורים לשיתוף (מקופלת, בתחתית מסך הבית הכללי)
-  function shareBox() {
-    const copyRow = (label, url) => {
-      const btn = el("button", { class: "btn secondary copy-btn" }, "העתקה");
-      btn.addEventListener("click", async () => {
-        try { await navigator.clipboard.writeText(url); btn.textContent = "הועתק ✓"; }
-        catch { window.prompt("העתיקו את הקישור:", url); }
-        setTimeout(() => (btn.textContent = "העתקה"), 1800);
-      });
-      return el("div", { class: "share-row" },
-        el("span", { class: "share-label" }, label),
-        el("a", { class: "share-url", href: url, target: "_blank", dir: "ltr" }, decodeURIComponent(url)),
-        btn
-      );
-    };
-    const topics = [...new Set(quizzes.flatMap(topicsOf))];
-    return el("details", { class: "share-box" },
-      el("summary", {}, "🔗 קישורים לשיתוף (למרצים)"),
-      el("p", { class: "hint" }, "מי שמקבל קישור כזה רואה רק את השאלון או הנושא שבו, ולא את שאר השאלונים."),
-      el("div", { class: "share-list" },
-        copyRow("כל האתר", siteUrl),
-        topics.map((t) => copyRow(`נושא: ${t}`, shareUrl("topic", t))),
-        quizzes.map((q) => copyRow(`שאלון: ${q.title}${q.hidden ? " (מוסתר)" : ""}`, shareUrl("quiz", q.id)))
-      )
+  function teacherBar() {
+    return el("div", { class: "teacher-bar" },
+      el("span", {}, "👩‍🏫 מצב מורה: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה."),
+      el("a", { href: siteUrl + "?teacher=off" }, "יציאה ממצב מורה")
     );
   }
 
@@ -222,7 +242,11 @@
   function goTo(quiz, questions, state, i) {
     state.i = Math.max(0, Math.min(questions.length - 1, i));
     if (!state.views[state.i]) state.views[state.i] = renderQuestion(quiz, questions, state, state.i);
-    app.replaceChildren(el("h1", {}, quiz.title), navBar(quiz, questions, state), state.views[state.i]);
+    app.replaceChildren(
+      el("div", { class: "title-row" }, el("h1", {}, quiz.title), teacher ? copyBtn(shareUrl("quiz", quiz.id)) : null),
+      navBar(quiz, questions, state),
+      state.views[state.i]
+    );
     const inp = state.views[state.i].querySelector(".text-answer:not(:disabled)");
     if (inp) inp.focus();
     window.scrollTo(0, 0);
