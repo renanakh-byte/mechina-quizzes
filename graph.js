@@ -574,12 +574,13 @@
       let preview = q.type === "graph-match" ? T() : null;
       let fromSim = q.type === "graph-match";
       const matchBadge = el("div", { class: "match-badge", "aria-live": "polite" });
+      const search = { on: false }; // מחפשים תשובה נכונה נוספת
       const redraw = () => {
         // ההודעה מופיעה רק כשהסטודנט בנה את הגרף בעצמו בכפתורים, לא כשלחץ על תשובה
-        const hit = fromSim && !solved && preview && sameFn(preview, target, f, view);
+        const hit = fromSim && (!solved || search.on) && preview && sameFn(preview, target, f, view);
         matchBadge.replaceChildren(
           ...(hit
-            ? [el("strong", {}, rich("🎯 הגרף שלכם מתלכד עם $g$! ")), q.type === "graph-match" ? "לחצו על 'בדיקת תשובה'." : "עכשיו בחרו את התשובה המתאימה."]
+            ? [el("strong", {}, rich("🎯 הגרף שלכם מתלכד עם $g$! ")), q.type === "graph-match" ? "לחצו על 'בדיקת תשובה'." : search.on ? "האם הנוסחה שבניתם מופיעה בין התשובות?" : "עכשיו בחרו את התשובה המתאימה."]
             : [])
         );
         matchBadge.hidden = !hit;
@@ -650,7 +651,6 @@
       const opts = shuffle([{ t: target, ok: true }, ...alts, ...distractors]);
       let selected = null;
       // אחרי תשובה נכונה, אם יש עוד תשובות נכונות - הסטודנט מחפש אותן בעצמו
-      let searching = false;
       const searchBox = el("div", { "aria-live": "polite" });
       const remaining = () => opts.map((o, j) => j).filter((j) => opts[j].ok && !buttons[j].classList.contains("correct"));
       const optText = (j) => `${LETTERS[j]}. $g(x) = ${formula(opts[j].t, baseKey, explicit)}$`;
@@ -662,7 +662,7 @@
           class: "option formula-opt",
           onclick: () => {
             if (buttons[i].disabled) return;
-            if (searching) return searchPick(i);
+            if (search.on) return searchPick(i);
             if (solved) return;
             selected = i;
             buttons.forEach((b, j) => b.classList.toggle("selected", j === i));
@@ -683,10 +683,11 @@
         if (label) buttons[j].append(el("span", { class: "mark also-mark" }, label));
       };
       const finishSearch = (foundJs, revealed) => {
-        searching = false;
+        search.on = false;
         buttons.forEach((x) => (x.disabled = true));
         revealOthersBtn.style.display = "none";
         sim.disable();
+        matchBadge.hidden = true;
         hintBox.querySelectorAll(".explain").forEach((e) => (e.hidden = false));
         const notes = opts.filter((o) => o.ok && o.note).map((o) => o.note);
         searchBox.replaceChildren(
@@ -725,8 +726,8 @@
         b.classList.remove("selected");
         if (o.ok) {
           markFound(selected);
-          searching = remaining().length > 0;
-          if (!searching) buttons.forEach((x) => (x.disabled = true));
+          search.on = remaining().length > 0;
+          if (!search.on) buttons.forEach((x) => (x.disabled = true));
           succeed(ans);
         } else {
           b.classList.add("wrong");
@@ -738,7 +739,7 @@
       });
       afterSolve = () => {
         matchBadge.hidden = true;
-        if (!searching) { sim.disable(); return; }
+        if (!search.on) { sim.disable(); return; }
         // יש עוד תשובה נכונה: לא מגלים אותה - רק מספרים שהיא קיימת.
         // גם ההסבר מחכה לסוף החיפוש, כי הוא עלול לחשוף את התשובה האחרת
         hintBox.querySelectorAll(".explain").forEach((e) => (e.hidden = true));
@@ -747,8 +748,9 @@
           el("div", { class: "hint-box search-box" },
             el("strong", {}, "✨ אתגר: "),
             n === 1
-              ? "יש עוד תשובה נכונה אחת! אותה פונקציה אפשר לכתוב גם בדרך אחרת. נסו למצוא אותה (אפשר להיעזר בידיות)."
-              : `יש עוד ${n} תשובות נכונות! נסו למצוא אותן (אפשר להיעזר בידיות).`
+              ? "יש עוד תשובה נכונה אחת! אותה פונקציה אפשר לכתוב גם בדרך אחרת. נסו למצוא אותה לבד."
+              : `יש עוד ${n} תשובות נכונות! נסו למצוא אותן לבד.`,
+            el("div", { class: "search-tip" }, "🎛️ הידיות פתוחות: לחצו 'איפוס' ונסו להגיע לגרף המקווקו בדרך אחרת. כשהגרף שלכם יתלכד איתו, חפשו את הנוסחה המתאימה בין התשובות.")
           )
         );
       };

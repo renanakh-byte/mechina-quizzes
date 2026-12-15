@@ -457,3 +457,5 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .option .also-mark { font-size: .85rem; color: var(--good); }
 .also-note { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); }
 .also-note > div { margin-top: 4px; }
+
+.search-tip { margin-top: 6px; font-size: .92rem; }
