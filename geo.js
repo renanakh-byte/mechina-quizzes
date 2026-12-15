@@ -195,24 +195,26 @@
 
       if (p.options) {
         // בחירה מרובה - בדיקה מיידית
-        const btns = p.options.map((o, j) =>
+        // סדר האפשרויות מעורבב; orig = המספר המקורי של האפשרות
+        const order = (ctx.shuffle || ((a) => a))(p.options.map((_, j) => j));
+        const btns = order.map((orig, j) =>
           el("button", {
             class: "option formula-opt",
             onclick: () => {
               if (btns[j].disabled) return;
-              if (j === p.answer) {
+              if (orig === p.answer) {
                 btns[j].classList.add("correct");
                 btns.forEach((b) => (b.disabled = true));
-                solved(o);
+                solved(p.options[orig]);
               } else {
                 btns[j].classList.add("wrong");
                 btns[j].disabled = true;
-                wrong(o, (p.hints && p.hints[j]) || p.hint);
+                wrong(p.options[orig], (p.hints && p.hints[orig]) || p.hint);
               }
             },
-          }, el("b", { class: "opt-letter" }, LETTERS[j] + "."), rich(o))
+          }, el("b", { class: "opt-letter" }, LETTERS[j] + "."), rich(p.options[orig]))
         );
-        lock = () => { btns.forEach((b) => (b.disabled = true)); btns[p.answer].classList.add("correct"); };
+        lock = () => { btns.forEach((b) => (b.disabled = true)); btns[order.indexOf(p.answer)].classList.add("correct"); };
         body = el("div", { class: "opt-grid" }, btns);
       } else {
         // הקלדת מספר
