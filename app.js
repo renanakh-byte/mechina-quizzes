@@ -107,10 +107,26 @@
     } catch { /* אין גישה לאחסון - לא נורא */ }
   };
 
+  // ---------- קישורים מוגבלים (לשיתוף עם מרצים) ----------
+  //   ?quiz=transformations        -> רק השאלון הזה (אפשר כמה: ?quiz=a,b)
+  //   ?topic=פונקציות              -> רק השאלונים שה-topic שלהם "פונקציות"
+  //   בלי פרמטר                    -> כל השאלונים, חוץ מאלה שסומנו hidden: true
+  const params = new URLSearchParams(location.search);
+  const onlyQuiz = (params.get("quiz") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const onlyTopic = (params.get("topic") || "").trim();
+  const topicsOf = (q) => [].concat(q.topic || []);
+  const limited = onlyQuiz.length > 0 || onlyTopic !== "";
+  const visible = onlyQuiz.length ? quizzes.filter((q) => onlyQuiz.includes(q.id))
+    : onlyTopic ? quizzes.filter((q) => topicsOf(q).includes(onlyTopic))
+    : quizzes.filter((q) => !q.hidden);
+
+  const siteUrl = location.origin + location.pathname;
+  const shareUrl = (key, value) => `${siteUrl}?${key}=${encodeURIComponent(value)}`;
+
   // ---------- ניתוב פשוט לפי # ----------
   function route() {
     const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
-    const quiz = quizzes.find((q) => q.id === id);
+    const quiz = visible.find((q) => q.id === id);
     if (quiz) startQuiz(quiz);
     else renderHome();
     window.scrollTo(0, 0);
@@ -124,11 +140,19 @@
   // ---------- מסך הבית ----------
   function renderHome() {
     const best = loadBest();
+    if (limited && visible.length === 0) {
+      app.replaceChildren(
+        el("h1", {}, "השאלון לא נמצא"),
+        el("p", { class: "subtitle" }, "ייתכן שהקישור שגוי או שהשאלון הוסר.")
+      );
+      return;
+    }
+    const title = onlyTopic ? `שאלונים בנושא: ${onlyTopic}` : visible.length === 1 && limited ? "השאלון שלכם" : "בחרו שאלון";
     app.replaceChildren(
-      el("h1", {}, "בחרו שאלון"),
-      el("p", { class: "subtitle" }, `${quizzes.length} שאלונים זמינים`),
+      el("h1", {}, title),
+      el("p", { class: "subtitle" }, visible.length === 1 ? "שאלון אחד זמין" : `${visible.length} שאלונים זמינים`),
       el("div", { class: "grid" },
-        quizzes.map((q) =>
+        visible.map((q) =>
           el("button", { class: "quiz-card", onclick: () => (location.hash = "/" + q.id) },
             el("div", { class: "icon" }, q.icon || "📝"),
             el("h2", {}, q.title),
@@ -139,6 +163,34 @@
             )
           )
         )
+      ),
+      limited ? null : shareBox()
+    );
+  }
+
+  // רשימת קישורים לשיתוף (מקופלת, בתחתית מסך הבית הכללי)
+  function shareBox() {
+    const copyRow = (label, url) => {
+      const btn = el("button", { class: "btn secondary copy-btn" }, "העתקה");
+      btn.addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(url); btn.textContent = "הועתק ✓"; }
+        catch { window.prompt("העתיקו את הקישור:", url); }
+        setTimeout(() => (btn.textContent = "העתקה"), 1800);
+      });
+      return el("div", { class: "share-row" },
+        el("span", { class: "share-label" }, label),
+        el("a", { class: "share-url", href: url, target: "_blank", dir: "ltr" }, decodeURIComponent(url)),
+        btn
+      );
+    };
+    const topics = [...new Set(quizzes.flatMap(topicsOf))];
+    return el("details", { class: "share-box" },
+      el("summary", {}, "🔗 קישורים לשיתוף (למרצים)"),
+      el("p", { class: "hint" }, "מי שמקבל קישור כזה רואה רק את השאלון או הנושא שבו, ולא את שאר השאלונים."),
+      el("div", { class: "share-list" },
+        copyRow("כל האתר", siteUrl),
+        topics.map((t) => copyRow(`נושא: ${t}`, shareUrl("topic", t))),
+        quizzes.map((q) => copyRow(`שאלון: ${q.title}${q.hidden ? " (מוסתר)" : ""}`, shareUrl("quiz", q.id)))
       )
     );
   }
@@ -425,7 +477,7 @@
         el("p", {}, `${good} תשובות נכונות${retryMode ? " בניסיון הראשון" : ""} מתוך ${total}. ${msg}`),
         el("div", { class: "actions" },
           el("button", { class: "btn", onclick: () => startQuiz(quiz) }, "לנסות שוב"),
-          el("button", { class: "btn secondary", onclick: () => (location.hash = "") }, "לכל השאלונים")
+          el("button", { class: "btn secondary", onclick: () => (location.hash = "") }, limited && visible.length === 1 ? "חזרה למסך הפתיחה" : "לכל השאלונים")
         ),
         el("div", { class: "review" },
           results.map((r, i) =>
