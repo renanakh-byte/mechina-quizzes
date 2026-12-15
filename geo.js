@@ -86,7 +86,14 @@
     };
     const segLabel = ({ on: [a, b], text }, cls) => {
       const [x1, y1] = P(a), [x2, y2] = P(b);
-      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      // מיקום הכיתוב לאורך הקטע: האמצע, אלא אם יש שם נקודה אחרת (אז זזים הצידה)
+      const others = Object.keys(pts).filter((n) => n !== a && n !== b).map(P);
+      const best = [0.5, 0.35, 0.65, 0.25, 0.75].map((t) => {
+        const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+        const d = Math.min(Infinity, ...others.map(([ox, oy]) => Math.hypot(ox - x, oy - y)));
+        return { x, y, d };
+      }).find((c) => c.d > 34) || { x: (x1 + x2) / 2, y: (y1 + y2) / 2 };
+      const mx = best.x, my = best.y;
       let nx = -(y2 - y1), ny = x2 - x1;
       const L = Math.hypot(nx, ny) || 1;
       nx /= L; ny /= L;
