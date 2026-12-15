@@ -25,6 +25,10 @@
     abs: { label: "|x|", fn: Math.abs, tmpl: (u) => `|${u}|` },
     sin: { label: "sin(x)", fn: Math.sin, tmpl: (u) => `sin(${u})` },
     exp: { label: "2^x", fn: (x) => 2 ** x, digitStart: true, tmpl: (u, s) => "2^" + paren(u, s) },
+    hyper: { label: "1/x", fn: (x) => 1 / x },
+    log: { label: "log₂(x)", fn: (x) => (x > 0 ? Math.log2(x) : NaN) },
+    quartic: { label: "x⁴ - 2x²", fn: (x) => x ** 4 - 2 * x * x },
+    semi: { label: "√(4 - x²)", fn: (x) => (4 - x * x >= 0 ? Math.sqrt(4 - x * x) : NaN) },
     wave: { label: null, fn: (x) => 0.9 * Math.sin(1.3 * x) + WAVE_A * Math.sin(0.55 * x + 0.6) },
   };
 
