@@ -31,7 +31,13 @@
   // המונה: הביטוי שצמוד משמאל ל-/ (כולל מכפלות עם ·), המכנה: מילה/מספר/פונקציה או (...)
   const TERM_CH = /[\w.°²³⁴⁻¹₀-₉∛√^|α-ωΑ-Ω']/;
   function findFraction(src) {
-    const i = src.indexOf("/");
+    // השבר ה"חיצוני" ביותר קודם (הכי מעט סוגריים סביבו)
+    let i = -1, best = Infinity, depth = 0;
+    for (let m = 0; m < src.length; m++) {
+      if (src[m] === "(") depth++;
+      else if (src[m] === ")") depth--;
+      else if (src[m] === "/" && depth < best) { best = depth; i = m; }
+    }
     if (i < 0) return null;
     // --- מונה (סריקה אחורה) ---
     let j = i - 1;
@@ -40,7 +46,9 @@
     for (;;) {
       if (src[j] === ")") {
         let d = 0;
+        const close = j;
         for (; j >= 0; j--) { if (src[j] === ")") d++; else if (src[j] === "(" && --d === 0) break; }
+        if (j < 0) { j = close; break; } // אין סוגר פותח מתאים - עוצרים כאן
         j--;
         while (j >= 0 && TERM_CH.test(src[j])) j--;
       } else if (j >= 0 && TERM_CH.test(src[j])) {
