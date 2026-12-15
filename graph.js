@@ -645,8 +645,10 @@
       }
 
       // graph-formula
-      const opts = shuffle([{ t: target, ok: true }, ...distractors]);
-      let selected = null;
+      // alternatives: תשובות נכונות נוספות (כתיבה אחרת של אותה פונקציה)
+      const alts = (q.alternatives || []).map((d) => ({ t: T(d), note: d.note, ok: true }));
+      const opts = shuffle([{ t: target, ok: true }, ...alts, ...distractors]);
+      let selected = null, solvedIdx = -1;
       const buttons = opts.map((o, i) =>
         el("button", {
           class: "option formula-opt",
@@ -672,6 +674,7 @@
         if (o.ok) {
           b.classList.add("correct");
           buttons.forEach((x) => (x.disabled = true));
+          solvedIdx = selected;
           succeed(ans);
         } else {
           b.classList.add("wrong");
@@ -681,7 +684,24 @@
           fail(ans, o.hint || diffHint(o.t, target, f, view));
         }
       });
-      afterSolve = () => { sim.disable(); matchBadge.hidden = true; };
+      afterSolve = () => {
+        sim.disable();
+        matchBadge.hidden = true;
+        // יש יותר מתשובה נכונה אחת: מסמנים גם את האחרות ומסבירים למה
+        const others = opts.map((o, j) => ({ o, j })).filter(({ o, j }) => o.ok && j !== solvedIdx);
+        if (!others.length) return;
+        others.forEach(({ j }) => {
+          buttons[j].classList.add("correct", "also");
+          buttons[j].append(el("span", { class: "mark also-mark" }, "✓ גם נכון"));
+        });
+        const fb = hintBox.querySelector(".feedback");
+        const notes = [solvedIdx, ...others.map((x) => x.j)].map((j) => opts[j].note).filter(Boolean);
+        if (fb) fb.append(el("div", { class: "explain also-note" },
+          el("strong", {}, others.length === 1 ? "✨ יש תשובה נכונה נוספת: " : "✨ יש עוד תשובות נכונות: "),
+          others.map(({ j }, n) => [n ? ", " : "", rich(`${LETTERS[j]}. $g(x) = ${formula(opts[j].t, baseKey, explicit)}$`)]),
+          notes.map((t) => el("div", {}, rich(t)))
+        ));
+      };
       // בשאלות מורכבות (או playground: true) הסימולטור פתוח מתחת לגרף
       root.replaceChildren(
         ...header, legend, stage("אפשר להזיז ולמתוח את f עד שהגרף הכתום ייראה כמו g"), matchBadge,
