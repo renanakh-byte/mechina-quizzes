@@ -29,6 +29,11 @@
     log: { label: "log₂(x)", fn: (x) => (x > 0 ? Math.log2(x) : NaN) },
     quartic: { label: "x⁴ - 2x²", fn: (x) => x ** 4 - 2 * x * x },
     semi: { label: "√(4 - x²)", fn: (x) => (4 - x * x >= 0 ? Math.sqrt(4 - x * x) : NaN) },
+    cos: { label: "cos(x)", fn: Math.cos },
+    cube: { label: "x³", fn: (x) => x ** 3 },
+    cbrt: { label: "∛x", fn: Math.cbrt },
+    recip2: { label: "1/x²", fn: (x) => 1 / (x * x) },
+    bell: { label: "1/(x² + 1)", fn: (x) => 1 / (x * x + 1) },
     wave: { label: null, fn: (x) => 0.9 * Math.sin(1.3 * x) + WAVE_A * Math.sin(0.55 * x + 0.6) },
   };
 
@@ -744,7 +749,22 @@
       const opts = shuffle([{ ...corr, ok: true }, ...others.map((o) => ({ ...o, ok: false }))]);
       const plot = Plot({ view, hover: true });
       const fPoint = { x: p[0], y: p[1], color: COLORS.f, label: pt(p[0], p[1]) };
-      plot.setCurves([{ fn: f, color: COLORS.f, name: "f" }]);
+      // sim: true -> ידיות עזר: הסטודנט בונה את g בעצמו (בכתום) כדי לראות לאן הנקודה זזה
+      let simT = null;
+      const drawCurves = () => {
+        const list = [{ fn: f, color: COLORS.f, name: "f" }];
+        if (solved) list.push({ fn: gFn, color: COLORS.g, dash: "10 7", name: "g" });
+        else if (simT && !sameFn(simT, T(), f, view)) list.push({ fn: evalT(simT, f), color: COLORS.p, name: "הגרף שלכם" });
+        plot.setCurves(list);
+      };
+      const sim = q.sim
+        ? makeSim(ctx, {
+            controls: q.controls || ["a", "b", "h", "k", ...(target.absOut || target.absIn ? ["absOut", "absIn"] : [])],
+            baseKey, explicit,
+            onChange: (t) => { simT = t; drawCurves(); },
+          })
+        : null;
+      drawCurves();
       plot.setPoints([fPoint]);
       let selected = null;
       const buttons = opts.map((o, i) =>
@@ -771,10 +791,9 @@
         if (o.ok) {
           b.classList.add("correct");
           buttons.forEach((x) => (x.disabled = true));
-          plot.setCurves([
-            { fn: f, color: COLORS.f, name: "f" },
-            { fn: gFn, color: COLORS.g, dash: "10 7", name: "g" },
-          ]);
+          solved = true;
+          if (sim) sim.disable();
+          drawCurves();
           plot.setPoints([fPoint, { x: corr.x, y: corr.y, color: COLORS.g, label: pt(corr.x, corr.y) }]);
           succeed(ans);
         } else {
@@ -790,10 +809,16 @@
         ...header,
         el("div", { class: "legend" },
           legendItem(COLORS.f, null, `$${fText}$`),
-          legendItem(COLORS.p, null, "הבחירה שלכם"),
+          legendItem(COLORS.p, null, sim ? "הבחירה / הגרף שלכם" : "הבחירה שלכם"),
           legendItem(COLORS.g, "6 4", "$g(x)$ (יוצג אחרי פתרון)")
         ),
-        plot.el,
+        sim
+          ? el("div", { class: "graph-stage" },
+              el("div", { class: "stage-plot" }, plot.el),
+              el("aside", { class: "stage-side" },
+                el("div", { class: "stage-title" }, "🎛️ ", rich("לעזרה: בנו את $g$ בעזרת הידיות וראו לאן הנקודה עוברת")),
+                sim.el))
+          : plot.el,
         el("div", { class: "opt-grid" }, buttons),
         el("div", { class: "actions" }, checkBtn),
         hintBox

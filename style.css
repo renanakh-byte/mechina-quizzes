@@ -451,3 +451,5 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .title-row h1 { margin-bottom: 0; }
 .title-row + .quiz-nav { margin-top: 16px; }
+
+.graph-stage + .opt-grid { margin-top: 18px; }
