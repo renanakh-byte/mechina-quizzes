@@ -2,6 +2,8 @@
   "use strict";
 
   const app = document.getElementById("app");
+  // מציג תוכן במסך הראשי (מדלג על null, כדי שלא יופיע הכיתוב "null")
+  const show = (...nodes) => app.replaceChildren(...nodes.filter((n) => n != null && n !== false));
   const quizzes = window.QUIZZES || [];
   const STORAGE_KEY = "mechina-quiz-best";
 
@@ -167,7 +169,7 @@
   function renderHome() {
     const best = loadBest();
     if (limited && visible.length === 0) {
-      app.replaceChildren(
+      show(
         el("h1", {}, "השאלון לא נמצא"),
         el("p", { class: "subtitle" }, "ייתכן שהקישור שגוי או שהשאלון הוסר.")
       );
@@ -177,7 +179,7 @@
     const title = onlyTopic ? `שאלונים בנושא: ${onlyTopic}` : visible.length === 1 && limited ? "השאלון שלכם" : showTeacher ? "כל השאלונים" : "בחרו שאלון";
     const topics = [...new Set(quizzes.flatMap(topicsOf))];
     const open = (q) => (location.hash = "/" + q.id);
-    app.replaceChildren(
+    show(
       showTeacher ? teacherBar() : null,
       el("h1", {}, title),
       el("p", { class: "subtitle" }, visible.length === 1 ? "שאלון אחד זמין" : `${visible.length} שאלונים זמינים`),
@@ -242,8 +244,9 @@
   function goTo(quiz, questions, state, i) {
     state.i = Math.max(0, Math.min(questions.length - 1, i));
     if (!state.views[state.i]) state.views[state.i] = renderQuestion(quiz, questions, state, state.i);
-    app.replaceChildren(
+    show(
       el("div", { class: "title-row" }, el("h1", {}, quiz.title), teacher ? copyBtn(shareUrl("quiz", quiz.id)) : null),
+      quiz.note ? el("p", { class: "quiz-note" }, rich(quiz.note)) : null,
       navBar(quiz, questions, state),
       state.views[state.i]
     );
@@ -328,7 +331,7 @@
 
   function renderQuestion(quiz, questions, state, idx) {
     const q = questions[idx];
-    if (String(q.type).startsWith("graph-")) return renderGraphQuestion(quiz, questions, state, idx);
+    if (String(q.type).startsWith("graph-") || q.type === "geo") return renderGraphQuestion(quiz, questions, state, idx);
 
     const total = questions.length;
     let selected = q.type === "multi" ? new Set() : null;
@@ -461,7 +464,7 @@
       el("div", { class: "actions nav-actions" }, nextBtn, exitBtn())
     );
     try {
-      window.GraphQ.mount(body, q, {
+      (q.type === "geo" ? window.GeoQ : window.GraphQ).mount(body, q, {
         el, rich, shuffle,
         onSolved: (r) => {
           recordResult(quiz, questions, state, idx, r);
@@ -484,7 +487,7 @@
     );
     const good = results.filter((r) => r.correct).length;
     const pct = total ? Math.round((good / total) * 100) : 0;
-    const retryMode = results.some((r) => r.attempts > 1) || quiz.questions.some((q) => String(q.type).startsWith("graph-"));
+    const retryMode = results.some((r) => r.attempts > 1) || quiz.questions.some((q) => String(q.type).startsWith("graph-") || q.type === "geo");
     saveBest(quiz.id, pct);
 
     const msg =
@@ -493,7 +496,7 @@
       pct >= 60 ? "יפה מאוד, יש עוד מה לחזק 👍" :
       "כדאי לחזור על החומר ולנסות שוב 💪";
 
-    app.replaceChildren(
+    show(
       el("h1", {}, quiz.title),
       el("div", { class: "card" },
         el("p", { class: "subtitle", style: "margin:0" }, "הציון שלך"),
