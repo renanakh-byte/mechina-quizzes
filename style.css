@@ -494,3 +494,6 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
   .geo-layout { grid-template-columns: 1fr; }
   .geo-fig-col { position: static; }
 }
+
+.byline { margin: 2px 0 12px; color: var(--muted); font-size: .9rem; }
+.title-row + .byline { margin-top: 4px; }

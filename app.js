@@ -6,6 +6,8 @@
   const show = (...nodes) => app.replaceChildren(...nodes.filter((n) => n != null && n !== false));
   const quizzes = window.QUIZZES || [];
   const STORAGE_KEY = "mechina-quiz-best";
+  const authorOf = (quiz) => quiz.author || (window.SITE && window.SITE.author);
+  const byline = (quiz) => (authorOf(quiz) ? el("p", { class: "byline" }, `הוכן על ידי ${authorOf(quiz)}`) : null);
 
   // ---------- כלים ----------
   const el = (tag, attrs = {}, ...children) => {
@@ -246,6 +248,7 @@
     if (!state.views[state.i]) state.views[state.i] = renderQuestion(quiz, questions, state, state.i);
     show(
       el("div", { class: "title-row" }, el("h1", {}, quiz.title), teacher ? copyBtn(shareUrl("quiz", quiz.id)) : null),
+      byline(quiz),
       quiz.note ? el("p", { class: "quiz-note" }, rich(quiz.note)) : null,
       navBar(quiz, questions, state),
       state.views[state.i]
@@ -498,6 +501,7 @@
 
     show(
       el("h1", {}, quiz.title),
+      byline(quiz),
       el("div", { class: "card" },
         el("p", { class: "subtitle", style: "margin:0" }, "הציון שלך"),
         el("div", { class: "result-score" }, `${pct}%`),
