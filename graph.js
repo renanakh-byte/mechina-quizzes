@@ -648,12 +648,22 @@
       // alternatives: תשובות נכונות נוספות (כתיבה אחרת של אותה פונקציה)
       const alts = (q.alternatives || []).map((d) => ({ t: T(d), note: d.note, ok: true }));
       const opts = shuffle([{ t: target, ok: true }, ...alts, ...distractors]);
-      let selected = null, solvedIdx = -1;
+      let selected = null;
+      // אחרי תשובה נכונה, אם יש עוד תשובות נכונות - הסטודנט מחפש אותן בעצמו
+      let searching = false;
+      const searchBox = el("div", { "aria-live": "polite" });
+      const remaining = () => opts.map((o, j) => j).filter((j) => opts[j].ok && !buttons[j].classList.contains("correct"));
+      const optText = (j) => `${LETTERS[j]}. $g(x) = ${formula(opts[j].t, baseKey, explicit)}$`;
+      const revealOthersBtn = el("button", { class: "btn secondary" }, "הצגת התשובה הנוספת");
+      revealOthersBtn.style.display = "none";
+
       const buttons = opts.map((o, i) =>
         el("button", {
           class: "option formula-opt",
           onclick: () => {
-            if (solved || buttons[i].disabled) return;
+            if (buttons[i].disabled) return;
+            if (searching) return searchPick(i);
+            if (solved) return;
             selected = i;
             buttons.forEach((b, j) => b.classList.toggle("selected", j === i));
             // בחירת תשובה לא מציירת אותה על הגרף (כדי לא לגלות את התשובה) -
@@ -666,15 +676,57 @@
           rich(`$g(x) = ${formula(o.t, baseKey, explicit)}$`)
         )
       );
+
+      const markFound = (j, label) => {
+        buttons[j].classList.add("correct");
+        buttons[j].disabled = true;
+        if (label) buttons[j].append(el("span", { class: "mark also-mark" }, label));
+      };
+      const finishSearch = (foundJs, revealed) => {
+        searching = false;
+        buttons.forEach((x) => (x.disabled = true));
+        revealOthersBtn.style.display = "none";
+        sim.disable();
+        hintBox.querySelectorAll(".explain").forEach((e) => (e.hidden = false));
+        const notes = opts.filter((o) => o.ok && o.note).map((o) => o.note);
+        searchBox.replaceChildren(
+          el("div", { class: "feedback good also-note-box" },
+            el("strong", {}, revealed ? "✨ זו התשובה הנכונה הנוספת: " : "✨ מצוין, מצאתם גם את התשובה הנוספת! "),
+            foundJs.map((j, n) => [n ? ", " : "", rich(optText(j))]),
+            notes.map((t) => el("div", { class: "explain" }, rich(t)))
+          )
+        );
+      };
+      function searchPick(i) {
+        const o = opts[i];
+        if (o.ok) {
+          markFound(i, "✓ גם נכון");
+          if (!remaining().length) finishSearch([i], false);
+          else searchBox.replaceChildren(el("div", { class: "hint-box" }, "✓ נכון! ויש עוד תשובה נכונה. המשיכו לחפש."));
+        } else {
+          buttons[i].classList.add("wrong");
+          buttons[i].disabled = true;
+          revealOthersBtn.style.display = "";
+          searchBox.replaceChildren(
+            el("div", { class: "hint-box" }, el("strong", {}, "✗ זו לא אותה פונקציה. 💡 "), rich(o.hint || diffHint(o.t, target, f, view)))
+          );
+        }
+      }
+      revealOthersBtn.addEventListener("click", () => {
+        const left = remaining();
+        left.forEach((j) => markFound(j, "✓ גם נכון"));
+        finishSearch(left, true);
+      });
+
       checkBtn.addEventListener("click", () => {
         if (selected === null) return;
         const o = opts[selected], b = buttons[selected];
-        const ans = `${LETTERS[selected]}. $g(x) = ${formula(o.t, baseKey, explicit)}$`;
+        const ans = optText(selected);
         b.classList.remove("selected");
         if (o.ok) {
-          b.classList.add("correct");
-          buttons.forEach((x) => (x.disabled = true));
-          solvedIdx = selected;
+          markFound(selected);
+          searching = remaining().length > 0;
+          if (!searching) buttons.forEach((x) => (x.disabled = true));
           succeed(ans);
         } else {
           b.classList.add("wrong");
@@ -685,22 +737,20 @@
         }
       });
       afterSolve = () => {
-        sim.disable();
         matchBadge.hidden = true;
-        // יש יותר מתשובה נכונה אחת: מסמנים גם את האחרות ומסבירים למה
-        const others = opts.map((o, j) => ({ o, j })).filter(({ o, j }) => o.ok && j !== solvedIdx);
-        if (!others.length) return;
-        others.forEach(({ j }) => {
-          buttons[j].classList.add("correct", "also");
-          buttons[j].append(el("span", { class: "mark also-mark" }, "✓ גם נכון"));
-        });
-        const fb = hintBox.querySelector(".feedback");
-        const notes = [solvedIdx, ...others.map((x) => x.j)].map((j) => opts[j].note).filter(Boolean);
-        if (fb) fb.append(el("div", { class: "explain also-note" },
-          el("strong", {}, others.length === 1 ? "✨ יש תשובה נכונה נוספת: " : "✨ יש עוד תשובות נכונות: "),
-          others.map(({ j }, n) => [n ? ", " : "", rich(`${LETTERS[j]}. $g(x) = ${formula(opts[j].t, baseKey, explicit)}$`)]),
-          notes.map((t) => el("div", {}, rich(t)))
-        ));
+        if (!searching) { sim.disable(); return; }
+        // יש עוד תשובה נכונה: לא מגלים אותה - רק מספרים שהיא קיימת.
+        // גם ההסבר מחכה לסוף החיפוש, כי הוא עלול לחשוף את התשובה האחרת
+        hintBox.querySelectorAll(".explain").forEach((e) => (e.hidden = true));
+        const n = remaining().length;
+        searchBox.replaceChildren(
+          el("div", { class: "hint-box search-box" },
+            el("strong", {}, "✨ אתגר: "),
+            n === 1
+              ? "יש עוד תשובה נכונה אחת! אותה פונקציה אפשר לכתוב גם בדרך אחרת. נסו למצוא אותה (אפשר להיעזר בידיות)."
+              : `יש עוד ${n} תשובות נכונות! נסו למצוא אותן (אפשר להיעזר בידיות).`
+          )
+        );
       };
       // בשאלות מורכבות (או playground: true) הסימולטור פתוח מתחת לגרף
       root.replaceChildren(
@@ -708,7 +758,9 @@
         el("p", { class: "hint" }, "בחרו את התשובה הנכונה:"),
         el("div", { class: "opt-grid" }, buttons),
         el("div", { class: "actions" }, checkBtn),
-        hintBox
+        hintBox,
+        searchBox,
+        el("div", { class: "actions" }, revealOthersBtn)
       );
       return;
     }
