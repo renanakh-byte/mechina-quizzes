@@ -343,7 +343,13 @@
           if (y >= y0 && y <= y1) hoverG.append(svgEl("circle", { cx: sx(x), cy: sy(y), r: 5, fill: c.color }));
           const line = document.createElement("div");
           line.style.color = c.color;
-          line.textContent = `${c.name}: ${pt(x, y)}`;
+          // שם ונקודה מבודדים זה מזה, כדי שהנקודה תמיד תוצג (x, y) גם ליד שם בעברית
+          const nm = document.createElement("bdi");
+          nm.textContent = c.name;
+          const co = document.createElement("bdi");
+          co.dir = "ltr";
+          co.textContent = pt(x, y);
+          line.append(nm, ": ", co);
           tip.append(line);
         }
         tip.hidden = !tip.childElementCount;
