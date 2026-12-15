@@ -256,7 +256,7 @@
 
     root.replaceChildren(
       el("div", { class: "geo-head" },
-        q.level ? el("span", { class: "level-tag l" + q.level }, `רמה: ${q.level} יח"ל`) : null
+        null // הרמה (level) נשמרת בקובץ לסידור השאלות, ולא מוצגת לסטודנטים
       ),
       el("p", { class: "question" }, rich(q.q)),
       el("div", { class: "geo-layout" },

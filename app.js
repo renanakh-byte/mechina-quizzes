@@ -118,6 +118,12 @@
     return out;
   };
 
+  // שמות באנגלית בתוך משפט בעברית (ABC, AD...) מבודדים זה מזה,
+  // כדי שהסדר שלהם יישמר: "במשולש ABC, AD הוא..." ולא "במשולש AD ,ABC"
+  const latinIsolate = (text) =>
+    String(text).split(/([A-Za-z][A-Za-z0-9]*)/).filter(Boolean).map((t, i) =>
+      /^[A-Za-z]/.test(t) ? el("bdi", {}, t) : document.createTextNode(t));
+
   // טקסט עשיר: $...$ = נוסחה (משמאל לימין), **...** = הדגשה
   const rich = (text) =>
     String(text ?? "")
@@ -131,8 +137,8 @@
           const fn = /^f(\(|$)/.test(s) ? " fn-f" : /^g(\(|$)/.test(s) ? " fn-g" : "";
           return el("span", { class: "math" + fn, dir: "ltr" }, mathNodes(s));
         }
-        if (part.startsWith("**") && part.endsWith("**")) return el("strong", {}, part.slice(2, -2));
-        return document.createTextNode(part);
+        if (part.startsWith("**") && part.endsWith("**")) return el("strong", {}, latinIsolate(part.slice(2, -2)));
+        return latinIsolate(part);
       });
 
   const shuffle = (arr) => {
