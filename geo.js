@@ -223,6 +223,94 @@
     return svg;
   }
 
+  // ---------- שאלות הוראות ויזואליות (figure.puzzle) ----------
+  // wheel: { n: 6, tris: [[3, 8, 1], ...], arrow: "ccw" | "cw" }   - מצולע שמחולק ל-n משולשים (המשולש הראשון למעלה, ואחריו עם כיוון השעון)
+  // nodes: { "א": { at: [עמודה, שורה], nums: [2, 5], start: true } }, edges: [["א", "ב"], ["ב", "ג", "dashed"]]
+  // grid: { cells: [["א\n→2", ...], ...], start: [שורה, עמודה] }
+  function drawPuzzle(pz) {
+    const mid = "m" + Math.random().toString(36).slice(2, 8);
+    const marker = () => {
+      const defs = svgEl("defs");
+      const m = svgEl("marker", { id: mid, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+      m.append(svgEl("path", { d: "M0 0 L10 5 L0 10 z", class: "pz-head" }));
+      defs.append(m);
+      return defs;
+    };
+
+    if (pz.wheel) {
+      const { n, tris, arrow } = pz.wheel;
+      const W = 460, H = 390, cx = 230, cy = 220, R = 158;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "geo-fig pz", role: "img" });
+      svg.append(marker());
+      const V = [];
+      for (let i = 0; i < n; i++) {
+        const a = ((-90 - 180 / n + (i * 360) / n) * Math.PI) / 180;
+        V.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+      }
+      svg.append(svgEl("polygon", { points: V.map((p) => p.join(",")).join(" "), class: "pz-outline" }));
+      V.forEach(([x, y]) => svg.append(svgEl("line", { x1: cx, y1: cy, x2: x, y2: y, class: "pz-line" })));
+      const SLOTS = [[0.19, 0.405, 0.405], [0.56, 0.22, 0.22], [0.19, 0.62, 0.19], [0.19, 0.19, 0.62], [0.38, 0.43, 0.19], [0.38, 0.19, 0.43]];
+      tris.forEach((nums, i) => {
+        const A = V[i], B = V[(i + 1) % n];
+        nums.forEach((v, j) => {
+          const [wc, w1, w2] = SLOTS[j];
+          svg.append(svgEl("text", { x: wc * cx + w1 * A[0] + w2 * B[0], y: wc * cy + w1 * A[1] + w2 * B[1], class: "pz-num" }, String(v)));
+        });
+      });
+      if (arrow) {
+        const ccw = arrow === "ccw";
+        const [x1, x2] = ccw ? [cx + 75, cx - 75] : [cx - 75, cx + 75];
+        svg.append(svgEl("path", { d: `M${x1} 52 Q${cx} 0 ${x2} 52`, class: "pz-arrow", "marker-end": `url(#${mid})` }));
+      }
+      return svg;
+    }
+
+    if (pz.nodes) {
+      const N = pz.nodes, r = 44, gx = 165, gy = 135, mx = 70, my = 82;
+      const P = (k) => [mx + N[k].at[0] * gx, my + N[k].at[1] * gy];
+      const cols = Math.max(...Object.values(N).map((v) => v.at[0])), rows = Math.max(...Object.values(N).map((v) => v.at[1]));
+      const W = 2 * mx + cols * gx, H = 2 * my + rows * gy - 10;
+      const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "geo-fig pz", role: "img" });
+      svg.append(marker());
+      const has = (a, b) => pz.edges.some((e) => e[0] === a && e[1] === b);
+      pz.edges.forEach(([a, b, style]) => {
+        const [x1, y1] = P(a), [x2, y2] = P(b);
+        const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+        const off = has(b, a) ? 9 : 0, ox = -uy * off, oy = ux * off;
+        svg.append(svgEl("line", {
+          x1: x1 + ux * (r + 3) + ox, y1: y1 + uy * (r + 3) + oy, x2: x2 - ux * (r + 4) + ox, y2: y2 - uy * (r + 4) + oy,
+          class: "pz-edge" + (style === "dashed" ? " dashed" : ""), "marker-end": `url(#${mid})`,
+        }));
+      });
+      const NS_ = [[-17, 4], [8, 25], [19, 3], [-10, -19]];
+      for (const k of Object.keys(N)) {
+        const [x, y] = P(k), node = N[k];
+        svg.append(svgEl("circle", { cx: x, cy: y, r, class: "pz-node" + (node.start ? " start" : "") }));
+        svg.append(svgEl("text", { x: x + 14, y: y - 20, class: "pz-letter" }, k));
+        (node.nums || []).forEach((v, j) => svg.append(svgEl("text", { x: x + NS_[j][0], y: y + NS_[j][1], class: "pz-num small" }, String(v))));
+        if (node.start) svg.append(svgEl("text", { x, y: y - r - 12, class: "pz-start-label" }, "התחלה"));
+      }
+      return svg;
+    }
+
+    if (pz.grid) {
+      const { cells, start } = pz.grid, S = 84, M = 14;
+      const rows = cells.length, cols = cells[0].length;
+      const svg = svgEl("svg", { viewBox: `0 0 ${cols * S + 2 * M} ${rows * S + 2 * M}`, class: "geo-fig pz", role: "img" });
+      cells.forEach((row, i) => row.forEach((c, j) => {
+        const x = M + j * S, y = M + i * S;
+        const st = start && start[0] === i && start[1] === j;
+        svg.append(svgEl("rect", { x, y, width: S, height: S, class: "pz-cell" + (st ? " start" : "") }));
+        const [main, sub] = String(c).split("\n");
+        svg.append(svgEl("text", { x: x + S / 2, y: y + (sub ? S * 0.38 : S / 2), class: "pz-num" }, main));
+        if (sub) svg.append(svgEl("text", { x: x + S / 2, y: y + S * 0.72, class: "pz-sub" }, sub));
+        if (st) svg.append(svgEl("text", { x: x + 12, y: y + 14, class: "pz-star" }, "★"));
+      }));
+      return svg;
+    }
+    return svgEl("svg");
+  }
+
   // ---------- שאלה ----------
   function mount(root, q, ctx) {
     const { el, rich } = ctx;
@@ -232,7 +320,7 @@
     let kVal = plot && plot.k ? plot.k.value : null;
     const figWrap = el("div", { class: "geo-fig-wrap" });
     const renderFig = () => figWrap.replaceChildren(
-      plot ? drawPlot(plot, current, kVal, false) : drawFigure(q.figure, auxShown));
+      plot ? drawPlot(plot, current, kVal, false) : q.figure.puzzle ? drawPuzzle(q.figure.puzzle) : drawFigure(q.figure, auxShown));
     renderFig();
 
     // מכוון לישר y = k
@@ -448,5 +536,5 @@
     );
   }
 
-  window.GeoQ = { mount, _internals: { parseNum, close, drawPlot } };
+  window.GeoQ = { mount, _internals: { parseNum, close, drawPlot, drawPuzzle } };
 })();
