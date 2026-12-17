@@ -502,3 +502,28 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: .95em; margin: 0 .2em; line-height: 1.2; }
 .frac-num { border-bottom: 1.5px solid currentColor; padding: 0 .2em .05em; }
 .frac-den { padding: .05em .2em 0; }
+
+/* ---------- גרפים בשאלות ערך מוחלט ---------- */
+.abs-plot { direction: ltr; }
+.abs-curve { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.abs-curve.c1 { stroke: #2563eb; }
+.abs-curve.c2 { stroke: #f97316; }
+.abs-curve.c3 { stroke: #16a34a; }
+.abs-curve.ghost { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 6 5; opacity: .8; }
+.abs-curve.kline { stroke: #9333ea; stroke-width: 2.2; stroke-dasharray: 9 5; }
+.plot.mini .abs-curve { stroke-width: 2.4; }
+.abs-asym { stroke: var(--muted); stroke-width: 1.4; stroke-dasharray: 5 5; }
+.abs-shade { fill: #16a34a; opacity: .12; }
+.abs-shade-line { stroke: #16a34a; stroke-width: 6; stroke-linecap: round; opacity: .75; }
+.abs-pt { fill: var(--text); stroke: var(--card); stroke-width: 1.5; }
+.abs-pt.open { fill: var(--card); stroke: var(--text); stroke-width: 2; }
+.curve-label.c1 { fill: #2563eb; }
+.curve-label.c2 { fill: #f97316; }
+.curve-label.c3 { fill: #16a34a; }
+.graph-opt { display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 6px; }
+.graph-opt .opt-letter { align-self: flex-start; }
+.graph-opt .plot { border-radius: 8px; background: var(--card); }
+.k-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; width: 100%; justify-content: center; }
+.k-box input[type=range] { flex: 1 1 160px; max-width: 260px; }
+.k-val { font-family: Consolas, monospace; min-width: 70px; }
+.num-row .num-answer.many { width: 220px; }
