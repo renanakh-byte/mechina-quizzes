@@ -468,6 +468,7 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .level-tag.l3 { background: #dcfce7; color: #166534; }
 .level-tag.l4 { background: #fef3c7; color: #92400e; }
 .geo-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
+.geo-layout.nofig { grid-template-columns: minmax(0, 760px); }
 .geo-fig-col { position: sticky; top: 10px; display: grid; gap: 10px; justify-items: center; }
 .geo-fig-wrap { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
 .geo-fig { width: 100%; height: auto; display: block; direction: ltr; }

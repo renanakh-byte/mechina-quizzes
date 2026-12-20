@@ -14,6 +14,8 @@
 //      labelDir: { M: [1, -1] }           - כיוון הכיתוב של נקודה (במקום "החוצה מהמרכז")
 //      aux: { segments: [...], points: [...], right: [...] }  - בניית עזר (מוצגת בלחיצה)
 //    }
+//    figure אינו חובה: בלי figure השאלה מוצגת בלי שרטוט.
+//    missing: "..."              - (סעיף עם כמה פתרונות) רמז כשחסרים פתרונות
 //    parts: [
 //      { q, answer: 5.74, unit: "ס\"מ", hint, solution, mistakes: [[ערך שגוי, "רמז"]] }   - הקלדת מספר
 //      { q, options: ["$...$", ...], answer: 0, hints: [...], solution }                   - בחירה
@@ -237,10 +239,10 @@
     const { el, rich } = ctx;
     let auxShown = false;
     let current = 0;
-    const plot = q.figure.plot;
+    const plot = q.figure && q.figure.plot;
     let kVal = plot && plot.k ? plot.k.value : null;
     const figWrap = el("div", { class: "geo-fig-wrap" });
-    const renderFig = () => figWrap.replaceChildren(
+    const renderFig = () => q.figure && figWrap.replaceChildren(
       plot ? drawPlot(plot, current, kVal, false) : drawFigure(q.figure, auxShown));
     renderFig();
 
@@ -257,7 +259,7 @@
       kBox = el("div", { class: "k-box" }, el("span", {}, "הזיזו את הישר ", el("bdi", { dir: "ltr" }, plot.k.line || "y = k"), ":"), range, kOut);
     }
 
-    const auxBtn = q.figure.aux
+    const auxBtn = q.figure && q.figure.aux
       ? el("button", {
           class: "btn secondary aux-btn",
           onclick: () => {
@@ -430,7 +432,7 @@
           if (!msg && extra.length && found === p.answer.length)
             msg = "יש ביניהם מספר שאינו פתרון. הציבו כל מספר במשוואה המקורית ובדקו.";
           else if (!msg && !extra.length)
-            msg = "כל מה שמצאתם נכון, אבל חסרים פתרונות. בדקו את שני המקרים של הערך המוחלט.";
+            msg = p.missing || "כל מה שמצאתם נכון, אבל חסרים פתרונות. בדקו את שני המקרים של הערך המוחלט.";
           wrong(txt, msg);
         }
         lock = () => { inp.disabled = true; btn.disabled = true; btn.style.display = "none"; };
@@ -450,8 +452,8 @@
         null // הרמה (level) נשמרת בקובץ לסידור השאלות, ולא מוצגת לסטודנטים
       ),
       el("p", { class: "question" }, rich(q.q)),
-      el("div", { class: "geo-layout" },
-        el("div", { class: "geo-fig-col" }, figWrap, kBox, auxBtn),
+      el("div", { class: "geo-layout" + (q.figure ? "" : " nofig") },
+        q.figure ? el("div", { class: "geo-fig-col" }, figWrap, kBox, auxBtn) : null,
         el("div", { class: "geo-parts" }, partEls)
       )
     );
