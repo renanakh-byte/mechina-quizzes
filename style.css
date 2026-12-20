@@ -527,21 +527,3 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .k-box input[type=range] { flex: 1 1 160px; max-width: 260px; }
 .k-val { font-family: Consolas, monospace; min-width: 70px; }
 .num-row .num-answer.many { width: 220px; }
-
-/* ---------- שאלות הוראות ויזואליות ---------- */
-.pz-outline { fill: none; stroke: var(--text); stroke-width: 5; stroke-linejoin: round; }
-.pz-line { stroke: var(--text); stroke-width: 3; }
-.pz-num { font: 600 22px Arial, sans-serif; fill: var(--text); text-anchor: middle; dominant-baseline: middle; }
-.pz-num.small { font-size: 19px; }
-.pz-sub { font: 700 20px Arial, sans-serif; fill: var(--primary); text-anchor: middle; dominant-baseline: middle; }
-.pz-letter { font: 700 22px system-ui, sans-serif; fill: var(--primary); text-anchor: middle; dominant-baseline: middle; }
-.pz-arrow { fill: none; stroke: var(--text); stroke-width: 4; }
-.pz-head { fill: var(--text); }
-.pz-edge { stroke: var(--text); stroke-width: 2.2; }
-.pz-edge.dashed { stroke-dasharray: 7 5; }
-.pz-node { fill: var(--card); stroke: var(--text); stroke-width: 2.5; }
-.pz-node.start { stroke: var(--primary); stroke-width: 4; }
-.pz-start-label { font: 700 14px system-ui, sans-serif; fill: var(--primary); text-anchor: middle; }
-.pz-cell { fill: var(--card); stroke: var(--text); stroke-width: 2; }
-.pz-cell.start { fill: var(--primary-soft); }
-.pz-star { font-size: 14px; fill: var(--primary); dominant-baseline: middle; text-anchor: middle; }
