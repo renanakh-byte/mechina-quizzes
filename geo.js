@@ -9,6 +9,8 @@
 //      right: [["A","C","B"], ...]        - זווית ישרה בקודקוד האמצעי
 //      angles: [{ at: "A", from: "C", to: "B", label: "35°" }]
 //      labels: [{ on: ["A","B"], text: "10" }]  - כיתוב על קטע
+//      circles: [{ c: [x, y], r: 5 }]     - מעגל (מרכז ורדיוס)
+//      labelDir: { M: [1, -1] }           - כיוון הכיתוב של נקודה (במקום "החוצה מהמרכז")
 //      aux: { segments: [...], points: [...], right: [...] }  - בניית עזר (מוצגת בלחיצה)
 //    }
 //    parts: [
@@ -40,7 +42,9 @@
   function drawFigure(fig, showAux) {
     const W = 460, H = 320, PAD = 42;
     const pts = { ...fig.points, ...((showAux && fig.aux && fig.aux.points) || {}) };
+    const circles = fig.circles || [];
     const all = Object.values(pts);
+    circles.forEach(({ c, r }) => all.push([c[0] - r, c[1] - r], [c[0] + r, c[1] + r]));
     const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const sc = Math.min((W - 2 * PAD) / (maxX - minX || 1), (H - 2 * PAD) / (maxY - minY || 1));
@@ -101,6 +105,9 @@
       svg.append(svgEl("text", { x: mx + nx * 15, y: my + ny * 15, class: "geo-seg-label " + (cls || "") }, text));
     };
 
+    circles.forEach(({ c, r }) => svg.append(svgEl("circle", {
+      cx: offX + (c[0] - minX) * sc, cy: H - (offY + (c[1] - minY) * sc), r: r * sc, class: "geo-circle",
+    })));
     (fig.segments || []).forEach(([a, b]) => line(a, b, "geo-seg"));
     if (showAux && fig.aux) {
       (fig.aux.segments || []).forEach(([a, b]) => line(a, b, "geo-aux"));
@@ -114,7 +121,8 @@
     for (const name of Object.keys(pts)) {
       const [x, y] = P(name);
       svg.append(svgEl("circle", { cx: x, cy: y, r: 3.2, class: "geo-pt" }));
-      let dx = x - cx, dy = y - cy;
+      const dir = fig.labelDir && fig.labelDir[name];
+      let dx = dir ? dir[0] : x - cx, dy = dir ? -dir[1] : y - cy;
       const L = Math.hypot(dx, dy) || 1;
       dx /= L; dy /= L;
       svg.append(svgEl("text", { x: x + dx * 16, y: y + dy * 16, class: "geo-pt-label" }, name));
@@ -448,5 +456,5 @@
     );
   }
 
-  window.GeoQ = { mount, _internals: { parseNum, close, drawPlot } };
+  window.GeoQ = { mount, _internals: { parseNum, close, drawPlot, drawFigure } };
 })();

@@ -472,6 +472,7 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .geo-fig-wrap { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
 .geo-fig { width: 100%; height: auto; display: block; direction: ltr; }
 .geo-seg { stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; }
+.geo-circle { fill: none; stroke: var(--text); stroke-width: 2; opacity: .75; }
 .geo-aux { stroke: #f97316; stroke-width: 2.2; stroke-dasharray: 7 5; }
 .geo-right { fill: none; stroke: var(--text); stroke-width: 1.6; }
 .geo-right.aux { stroke: #f97316; }
