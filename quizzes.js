@@ -7874,7 +7874,7 @@ window.QUIZZES = [
           circles: [{ c: [0, 0], r: 8 }],
           segments: [["A", "B"], ["B", "C"], ["C", "A"], ["O", "A"], ["O", "B"], ["C", "M"]],
           right: [["O", "M", "B"]],
-          angles: [{ at: "O", from: "A", to: "B", label: "110°" }],
+          angles: [{ at: "O", from: "A", to: "B", label: "110°", shift: [22, 0] }],
           labels: [{ on: ["O", "A"], text: "8" }],
           labelDir: { O: [1, 0.4], M: [0.5, -1], C: [0, 1] }
         },
@@ -7911,8 +7911,8 @@ window.QUIZZES = [
           circles: [{ c: [0, 3.464], r: 6.928 }],
           segments: [["A", "B"], ["B", "C"], ["C", "A"], ["C", "M"]],
           right: [["C", "M", "B"]],
-          angles: [{ at: "C", from: "A", to: "B", label: "120°" }],
-          labels: [{ on: ["A", "M"], text: "6" }],
+          angles: [{ at: "C", from: "A", to: "B", label: "120°", shift: [24, 0] }],
+          labels: [{ on: ["A", "B"], text: "12", side: [0, 1] }],
           labelDir: { M: [0.7, 1], O: [1, 0.3], C: [0, -1] },
           aux: { segments: [["O", "A"], ["O", "M"]] }
         },
@@ -7922,7 +7922,7 @@ window.QUIZZES = [
             mistakes: [[120, "זו כל הזווית C. CM חוצה אותה."]],
             solution: "CM הוא תיכון לבסיס, ולכן גם גובה וחוצה זווית: $∠ACM = 60°$." },
           { q: "חשבו את אורך הגובה CM.", answer: 3.464, unit: "ס\"מ",
-            hint: "במשולש CMA: $AM = 6$ מול הזווית $60°$, ו-CM לידה.",
+            hint: "במשולש CMA: $AM = AB / 2 = 6$ מול הזווית $60°$, ו-CM לידה.",
             mistakes: [[10.392, "הפכתם את היחס: $tan(60°) = AM / CM$."]],
             solution: "$CM = 6 / tan(60°) ≈ 3.46$ ס\"מ." },
           { q: "חשבו את אורך השוק AC.", answer: 6.928, unit: "ס\"מ",
@@ -8053,7 +8053,7 @@ window.QUIZZES = [
           circles: [{ c: [0, 0], r: 6 }],
           segments: [["A", "B"], ["B", "C"], ["C", "A"], ["C", "M"]],
           right: [["C", "M", "B"]],
-          angles: [{ at: "C", from: "A", to: "B", label: "α" }],
+          angles: [{ at: "C", from: "A", to: "B", label: "α", shift: [12, 0] }],
           labels: [{ on: ["C", "O"], text: "R" }],
           labelDir: { O: [1, 0.3], M: [0.5, -1], C: [0, 1] },
           aux: { segments: [["O", "A"], ["O", "B"]] }

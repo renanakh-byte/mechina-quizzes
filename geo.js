@@ -8,7 +8,8 @@
 //      segments: [["A","B"], ...]         - צלעות וקטעים
 //      right: [["A","C","B"], ...]        - זווית ישרה בקודקוד האמצעי
 //      angles: [{ at: "A", from: "C", to: "B", label: "35°" }]
-//      labels: [{ on: ["A","B"], text: "10" }]  - כיתוב על קטע
+//      labels: [{ on: ["A","B"], text: "10", side: [0, 1] }]  - כיתוב על קטע (side - לאיזה צד של הקטע, לא חובה)
+//      angles: [..., shift: [dx, dy]]     - הזזת כיתוב הזווית בפיקסלים (לא חובה)
 //      circles: [{ c: [x, y], r: 5 }]     - מעגל (מרכז ורדיוס)
 //      labelDir: { M: [1, -1] }           - כיוון הכיתוב של נקודה (במקום "החוצה מהמרכז")
 //      aux: { segments: [...], points: [...], right: [...] }  - בניית עזר (מוצגת בלחיצה)
@@ -73,7 +74,7 @@
         class: "geo-right " + (cls || ""),
       }));
     };
-    const angleArc = ({ at, from, to, label }, cls) => {
+    const angleArc = ({ at, from, to, label, shift }, cls) => {
       const [vx, vy] = P(at), [ax, ay] = P(from), [bx, by] = P(to);
       let a1 = Math.atan2(ay - vy, ax - vx), a2 = Math.atan2(by - vy, bx - vx);
       let d = a2 - a1;
@@ -84,11 +85,11 @@
       const ex = vx + r * Math.cos(a1 + d), ey = vy + r * Math.sin(a1 + d);
       svg.append(svgEl("path", { d: `M${sx} ${sy} A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${ex} ${ey}`, class: "geo-arc " + (cls || "") }));
       if (label) {
-        const m = a1 + d / 2, R = r + 16;
-        svg.append(svgEl("text", { x: vx + R * Math.cos(m), y: vy + R * Math.sin(m), class: "geo-angle-label" }, label));
+        const m = a1 + d / 2, R = r + 16, [sx2, sy2] = shift || [0, 0];
+        svg.append(svgEl("text", { x: vx + R * Math.cos(m) + sx2, y: vy + R * Math.sin(m) - sy2, class: "geo-angle-label" }, label));
       }
     };
-    const segLabel = ({ on: [a, b], text }, cls) => {
+    const segLabel = ({ on: [a, b], text, side }, cls) => {
       const [x1, y1] = P(a), [x2, y2] = P(b);
       // מיקום הכיתוב לאורך הקטע: האמצע, אלא אם יש שם נקודה אחרת (אז זזים הצידה)
       const others = Object.keys(pts).filter((n) => n !== a && n !== b).map(P);
@@ -101,7 +102,7 @@
       let nx = -(y2 - y1), ny = x2 - x1;
       const L = Math.hypot(nx, ny) || 1;
       nx /= L; ny /= L;
-      if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; } // החוצה מהצורה
+      if (side ? side[0] * nx - side[1] * ny < 0 : (mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; } // החוצה מהצורה, או לצד שנבחר
       svg.append(svgEl("text", { x: mx + nx * 15, y: my + ny * 15, class: "geo-seg-label " + (cls || "") }, text));
     };
 
