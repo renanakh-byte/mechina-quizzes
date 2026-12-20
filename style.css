@@ -399,6 +399,10 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .math .sqrt { display: inline-flex; align-items: stretch; white-space: nowrap; }
 .math .sqrt-sign { font-size: 1.15em; line-height: 1; transform: translateY(.04em); margin-inline-end: -1px; }
 .math .radicand { border-top: .09em solid currentColor; padding: .08em .12em 0 .08em; line-height: 1.15; }
+/* שורש על שבר שלם: סימן שורש גבוה שמכסה גם את המכנה */
+.math .sqrt.tall .sqrt-sign { font-size: 2.6em; line-height: .9; font-weight: 300; transform: translateY(-.02em); align-self: stretch; display: flex; align-items: flex-end; }
+.math .sqrt.tall .radicand { display: inline-flex; align-items: center; padding-top: .12em; }
+.math .sqrt.tall .frac { margin: 0 .1em; }
 
 /* צבע הנוסחה = צבע הקו בגרף: f כחול, g ירוק */
 .math.fn-f { color: #2563eb; }

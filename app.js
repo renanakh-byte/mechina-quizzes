@@ -124,7 +124,7 @@
         out.push(
           c === "^"
             ? el("sup", {}, mathNodes(inner))
-            : el("span", { class: "sqrt" }, el("span", { class: "sqrt-sign" }, "√"), el("span", { class: "radicand" }, mathNodes(inner)))
+            : el("span", { class: "sqrt" + (findFraction(inner) ? " tall" : "") }, el("span", { class: "sqrt-sign" }, "√"), el("span", { class: "radicand" }, mathNodes(inner)))
         );
         i = next;
         continue;
