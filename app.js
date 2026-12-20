@@ -34,11 +34,13 @@
   const FR_CH = /[\w.°²³⁴⁻¹₀-₉∛√^α-ωΑ-Ω']/;
   function findFraction(src) {
     // השבר ה"חיצוני" ביותר קודם (הכי מעט סוגריים סביבו)
+    // שבר בתוך √(...) או ^(...) מטופל בתוך השורש/המעריך, ולא כאן
     let i = -1, best = Infinity, depth = 0;
+    const groups = []; // לכל סוגר פתוח: האם הוא של √ או ^
     for (let m = 0; m < src.length; m++) {
-      if (src[m] === "(") depth++;
-      else if (src[m] === ")") depth--;
-      else if (src[m] === "/" && depth < best) { best = depth; i = m; }
+      if (src[m] === "(") { depth++; groups.push(src[m - 1] === "√" || src[m - 1] === "^"); }
+      else if (src[m] === ")") { depth--; groups.pop(); }
+      else if (src[m] === "/" && depth < best && !groups.includes(true)) { best = depth; i = m; }
     }
     if (i < 0) return null;
     // --- מונה (סריקה אחורה) ---
