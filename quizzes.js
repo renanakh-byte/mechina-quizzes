@@ -7699,7 +7699,7 @@ window.QUIZZES = [
           segments: [["A", "B"], ["B", "C"], ["C", "A"], ["C", "D"]],
           right: [["C", "D", "B"]],
           angles: [{ at: "A", from: "B", to: "C", label: "32°" }],
-          labels: [{ on: ["O", "B"], text: "6.5" }],
+          labels: [{ on: ["A", "O"], text: "R = 6.5", side: [0, -1] }],
           labelDir: { O: [0, -1], D: [0.4, -1] }
         },
         parts: [
