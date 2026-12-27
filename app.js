@@ -259,6 +259,7 @@
     const quiz = visible.find((q) => q.id === id);
     if (quiz) startQuiz(quiz);
     else if (id === "build" && teacher && !limited) renderBuilder();
+    else if (id === "theorems" && THEOREMS.length) renderTheorems();
     else renderHome();
     window.scrollTo(0, 0);
   }
@@ -267,6 +268,29 @@
     e.preventDefault();
     location.hash = "";
   });
+
+  // ---------- דף המשפטים (#/theorems) ----------
+  const THEOREMS = window.THEOREMS || [];
+  // קישור לדף המשפטים בלשונית חדשה (כדי לא לאבד את ההתקדמות בשאלון), עם אותם פרמטרים של הקישור הנוכחי
+  const theoremsLink = (text) => THEOREMS.length
+    ? el("a", { class: "theorems-link", href: location.pathname + location.search + "#/theorems", target: "_blank", rel: "noopener" }, text || "📚 דף המשפטים")
+    : null;
+  const usesTheorems = (quiz) => topicsOf(quiz).some((t) => t === "טריגונומטריה" || t === "גאומטריה");
+
+  function renderTheorems() {
+    show(
+      el("h1", {}, "📚 דף המשפטים"),
+      el("p", { class: "subtitle" }, "המשפטים שלפיהם אפשר לפתור את כל שאלוני הגאומטריה והטריגונומטריה באתר."),
+      el("nav", { class: "theorems-toc" },
+        THEOREMS.map((s, i) => el("a", { href: "#/theorems", onclick: (e) => {
+          e.preventDefault();
+          document.getElementById("th-" + i).scrollIntoView({ behavior: "smooth", block: "start" });
+        } }, `${s.icon || ""} ${s.title}`))),
+      el("div", {}, THEOREMS.map((s, i) => el("section", { class: "card theorems-sec", id: "th-" + i },
+        el("h2", {}, `${s.icon || ""} ${s.title}`),
+        el("ol", {}, s.items.map((t) => el("li", {}, rich(t)))))))
+    );
+  }
 
   // ---------- מסך הבית ----------
   function renderHome() {
@@ -286,6 +310,7 @@
       showTeacher ? teacherBar() : null,
       el("h1", {}, title),
       el("p", { class: "subtitle" }, visible.length === 1 ? "שאלון אחד זמין" : `${visible.length} שאלונים זמינים`),
+      visible.some(usesTheorems) ? el("p", { class: "theorems-home" }, theoremsLink("📚 דף המשפטים בגאומטריה ובטריגונומטריה")) : null,
       showTeacher && topics.length
         ? el("div", { class: "topic-links" },
             el("span", {}, "קישור לנושא שלם:"),
@@ -544,6 +569,7 @@
       el("div", { class: "title-row" }, el("h1", {}, quiz.title), teacher ? copyBtn(quiz.share || shareUrl("quiz", quiz.id)) : null),
       byline(quiz),
       quiz.note ? el("p", { class: "quiz-note" }, rich(quiz.note)) : null,
+      usesTheorems(quiz) ? el("p", { class: "theorems-quiz" }, theoremsLink()) : null,
       navBar(quiz, questions, state),
       state.views[state.i]
     );

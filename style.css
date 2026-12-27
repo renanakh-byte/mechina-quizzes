@@ -558,3 +558,16 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .builder-history { margin-top: 26px; }
 .builder-history ul { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 8px; }
 .builder-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+
+/* ---------- דף המשפטים ---------- */
+.theorems-link { color: var(--primary); font-weight: 600; text-decoration: none; }
+.theorems-link:hover { text-decoration: underline; }
+.theorems-home { margin: -12px 0 20px; }
+.theorems-quiz { margin: -6px 0 14px; font-size: .92rem; }
+.theorems-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.theorems-toc a { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card);
+  color: var(--text); text-decoration: none; font-size: .9rem; }
+.theorems-toc a:hover { border-color: var(--primary); color: var(--primary); }
+.theorems-sec { margin-bottom: 16px; scroll-margin-top: 12px; }
+.theorems-sec h2 { margin: 0 0 10px; font-size: 1.15rem; }
+.theorems-sec ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; line-height: 1.6; }
