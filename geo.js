@@ -105,7 +105,9 @@
       const L = Math.hypot(nx, ny) || 1;
       nx /= L; ny /= L;
       if (side ? side[0] * nx - side[1] * ny < 0 : (mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; } // החוצה מהצורה, או לצד שנבחר
-      svg.append(svgEl("text", { x: mx + nx * 15, y: my + ny * 15, class: "geo-seg-label " + (cls || "") }, text));
+      // כיתוב ארוך ליד קטע כמעט אנכי - מרחיקים יותר, כדי שלא יחצה את הקטע
+      const off = 15 + Math.abs(nx) * Math.max(0, String(text).length - 2) * 3.5;
+      svg.append(svgEl("text", { x: mx + nx * off, y: my + ny * off, class: "geo-seg-label " + (cls || "") }, text));
     };
 
     circles.forEach(({ c, r }) => svg.append(svgEl("circle", {
