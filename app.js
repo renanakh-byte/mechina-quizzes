@@ -277,9 +277,26 @@
     : null;
   const usesTheorems = (quiz) => topicsOf(quiz).some((t) => t === "טריגונומטריה" || t === "גאומטריה");
 
+  // הדף כטקסט פשוט (להדבקה בהודעה או במסמך)
+  const theoremsText = () => "📚 דף המשפטים - גאומטריה וטריגונומטריה\n" +
+    THEOREMS.map((s) => `\n${s.icon || ""} ${s.title}\n` +
+      s.items.map((t, i) => `${i + 1}. ${t.replace(/\$|\*\*/g, "")}`).join("\n")).join("\n") +
+    `\n\n${siteUrl}#/theorems`;
+
   function renderTheorems() {
+    const textBtn = el("button", { class: "copy-btn", type: "button" }, "📋 העתקת הטקסט");
+    textBtn.addEventListener("click", async () => {
+      const txt = theoremsText();
+      try { await navigator.clipboard.writeText(txt); textBtn.textContent = "הועתק ✓"; }
+      catch { window.prompt("העתיקו את הטקסט:", txt); }
+      setTimeout(() => (textBtn.textContent = "📋 העתקת הטקסט"), 1800);
+    });
     show(
-      el("h1", {}, "📚 דף המשפטים"),
+      el("div", { class: "title-row" }, el("h1", {}, "📚 דף המשפטים")),
+      el("div", { class: "theorems-share" },
+        copyBtn(siteUrl + "#/theorems", "🔗 העתקת קישור לדף"),
+        textBtn,
+        el("button", { class: "copy-btn", type: "button", onclick: () => window.print() }, "🖨️ הדפסה / שמירה כ-PDF")),
       el("p", { class: "subtitle" }, "המשפטים שלפיהם אפשר לפתור את כל שאלוני הגאומטריה והטריגונומטריה באתר."),
       el("nav", { class: "theorems-toc" },
         THEOREMS.map((s, i) => el("a", { href: "#/theorems", onclick: (e) => {
