@@ -8192,7 +8192,7 @@ window.QUIZZES = [
           points: { A: [0, 5], B: [-4.698, -1.71], C: [-0.868, -4.924], D: [4.698, -1.71], O: [0, 0] },
           circles: [{ c: [0, 0], r: 5 }],
           segments: [["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"], ["A", "C"], ["B", "D"], ["O", "B"], ["O", "D"]],
-          angles: [{ at: "O", from: "B", to: "D", label: "140°", shift: [-26, -26] }],
+          angles: [{ at: "O", from: "B", to: "D", label: "140°", shift: [46, 11] }],
           labelDir: { O: [0.6, 1] }
         },
         parts: [
