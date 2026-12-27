@@ -359,7 +359,7 @@
       } else if (p.options) {
         // בחירה מרובה - בדיקה מיידית
         // סדר האפשרויות מעורבב; orig = המספר המקורי של האפשרות
-        const order = (ctx.shuffle || ((a) => a))(p.options.map((_, j) => j));
+        const order = (p.keepOrder ? (a) => a : ctx.shuffle || ((a) => a))(p.options.map((_, j) => j));
         const btns = order.map((orig, j) =>
           el("button", {
             class: "option formula-opt",
