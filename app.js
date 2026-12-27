@@ -201,7 +201,25 @@
 
   // ---------- שאלון משולב מהמאגר (bank.js): ?mix=id1,id2&title=... ----------
   const BANK = window.BANK || { topics: [], topicNotes: {}, questions: [] };
-  const bankById = Object.fromEntries(BANK.questions.map((q) => [q.id, q]));
+  // המאגר לבנייה: שאלות bank.js + כל השאלות מהשאלונים הרגילים שב-BANK.fromQuizzes
+  //   (מזהה: <שאלון>.<מספר שאלה>, נושא ותת-נושא לפי השאלון)
+  const POOL = BANK.questions.slice();
+  for (const [qid, [topic, sub]] of Object.entries(BANK.fromQuizzes || {})) {
+    const qz = quizzes.find((z) => z.id === qid);
+    if (!qz) continue;
+    qz.questions.forEach((q, i) => POOL.push({ ...q, id: `${qid}.${i + 1}`, title: `${qz.title} · שאלה ${i + 1}`,
+      topics: [topic], sub: [sub], src: qz.title }));
+  }
+  const bankById = Object.fromEntries(POOL.map((q) => [q.id, q]));
+  const SUBS = BANK.subtopics || {};
+  const allSubs = Object.values(SUBS).flat();
+  const topicOfSub = (s) => Object.keys(SUBS).find((t) => SUBS[t].includes(s));
+  // שאלה מתאימה: כל הנושאים שלה נבחרו, ובכל נושא - לפחות אחד מתתי-הנושאים שלה נבחר
+  const fits = (q, topics, subs) => q.topics.every((t) => {
+    if (!topics.includes(t)) return false;
+    const mine = (q.sub || []).filter((x) => topicOfSub(x) === t);
+    return !mine.length || mine.some((x) => subs.includes(x));
+  });
   const mixIds = (params.get("mix") || "").split(",").map((s) => s.trim()).filter((id) => bankById[id]);
   const mixUrl = (ids, title) => `${siteUrl}?mix=${ids.join(",")}` + (title ? `&title=${encodeURIComponent(title)}` : "");
   const hashStr = (str) => { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
@@ -359,7 +377,7 @@
     return el("div", { class: "teacher-bar" },
       el("span", {}, "👩‍🏫 מצב מורה: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה."),
       el("span", { class: "teacher-links" },
-        BANK.questions.length ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
+        POOL.length ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
         el("a", { href: siteUrl + "?teacher=off" }, "יציאה ממצב מורה"))
     );
   }
@@ -373,9 +391,9 @@
   const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* אין אחסון */ } };
 
   // keep - שאלות שנשארות; avoid - מזהים שלא לבחור
-  function pickQuestions(topics, need, total, keep = [], avoid = []) {
+  function pickQuestions(topics, subs, need, total, keep = [], avoid = []) {
     const usage = loadJSON(USAGE_KEY, {});
-    const pool = BANK.questions.filter((q) => q.topics.every((t) => topics.includes(t)));
+    const pool = POOL.filter((q) => fits(q, topics, subs));
     const chosen = keep.slice();
     const cov = (t) => chosen.filter((q) => q.topics.includes(t)).length;
     while (chosen.length < total) {
@@ -395,12 +413,13 @@
       title: saved.title || "שאלון משולב",
       total: saved.total || 4,
       topics: (saved.topics || BANK.topics).filter((t) => BANK.topics.includes(t)),
+      subs: (saved.subs || allSubs).filter((x) => allSubs.includes(x)),
       need: saved.need || {},
       chosen: [], skipped: [], link: null,
     };
-    const remember = () => saveJSON(BSET_KEY, { title: st.title, total: st.total, topics: st.topics, need: st.need });
+    const remember = () => saveJSON(BSET_KEY, { title: st.title, total: st.total, topics: st.topics, subs: st.subs, need: st.need });
     const usageOf = (id) => loadJSON(USAGE_KEY, {})[id] || 0;
-    const poolOf = () => BANK.questions.filter((q) => q.topics.every((t) => st.topics.includes(t)));
+    const poolOf = () => POOL.filter((q) => fits(q, st.topics, st.subs));
 
     const info = el("p", { class: "builder-info" });
     const resBox = el("div");
@@ -418,7 +437,22 @@
     const totalInp = el("input", { class: "text-answer builder-num", type: "number", min: "1", max: "30", value: st.total,
       oninput: (e) => { st.total = Math.max(1, parseInt(e.target.value, 10) || 1); remember(); } });
     const topicRows = BANK.topics.map((t) => {
-      const inBank = BANK.questions.filter((q) => q.topics.includes(t)).length;
+      const inBank = POOL.filter((q) => q.topics.includes(t)).length;
+      const subList = SUBS[t] || [];
+      const subBox = subList.length ? el("div", { class: "builder-subs" }) : null;
+      const setAll = (on) => {
+        st.subs = on ? [...new Set([...st.subs, ...subList])] : st.subs.filter((x) => !subList.includes(x));
+        subBox.querySelectorAll("input").forEach((i) => (i.checked = on));
+        remember(); updateInfo();
+      };
+      if (subBox) subBox.append(
+        ...subList.map((x) => el("label", { class: "builder-sub" },
+          el("input", { type: "checkbox", checked: st.subs.includes(x) ? "checked" : null,
+            onchange: (e) => { st.subs = e.target.checked ? [...st.subs, x] : st.subs.filter((y) => y !== x); remember(); updateInfo(); } }),
+          ` ${x} `, el("small", {}, `(${POOL.filter((q) => (q.sub || []).includes(x)).length})`))),
+        el("span", { class: "builder-sub-all" },
+          el("button", { class: "copy-btn", type: "button", onclick: () => setAll(true) }, "הכל"),
+          el("button", { class: "copy-btn", type: "button", onclick: () => setAll(false) }, "ניקוי")));
       const cb = el("input", { type: "checkbox", checked: st.topics.includes(t) ? "checked" : null,
         onchange: (e) => {
           st.topics = BANK.topics.filter((x) => (x === t ? e.target.checked : st.topics.includes(x)));
@@ -429,13 +463,14 @@
       return el("div", { class: "builder-topic" },
         el("label", {}, cb, " ", el("b", {}, t)),
         el("span", {}, "לפחות ", n, " שאלות"),
-        el("small", {}, `(${inBank} שאלות במאגר כוללות את הנושא)`));
+        el("small", {}, `(${inBank} שאלות במאגר כוללות את הנושא)`),
+        subBox);
     });
 
     const build = () => {
       st.skipped = [];
       st.link = null;
-      st.chosen = pickQuestions(st.topics, st.need, st.total);
+      st.chosen = pickQuestions(st.topics, st.subs, st.need, st.total);
       drawResult();
     };
 
@@ -443,11 +478,11 @@
       const old = st.chosen[i];
       st.skipped.push(old.id);
       const rest = st.chosen.filter((_, j) => j !== i);
-      let res = pickQuestions(st.topics, st.need, st.chosen.length, rest, st.skipped);
+      let res = pickQuestions(st.topics, st.subs, st.need, st.chosen.length, rest, st.skipped);
       let fresh = res.find((q) => !rest.includes(q));
       if (!fresh) { // עברנו על כל המאגר - מתחילים שוב (בלי השאלה הנוכחית)
         st.skipped = [old.id];
-        res = pickQuestions(st.topics, st.need, st.chosen.length, rest, st.skipped);
+        res = pickQuestions(st.topics, st.subs, st.need, st.chosen.length, rest, st.skipped);
         fresh = res.find((q) => !rest.includes(q));
       }
       if (!fresh) { alert("אין במאגר שאלה אחרת שמתאימה לנושאים שנבחרו."); return; }
@@ -501,7 +536,8 @@
               el("div", { class: "builder-q" },
                 el("b", {}, q.title),
                 el("div", { class: "builder-tags" },
-                  q.topics.map((t) => el("span", { class: "badge muted" }, t)),
+                  (q.sub && q.sub.length ? q.sub : q.topics).map((t) => el("span", { class: "badge muted" }, t)),
+                  q.src ? null : el("span", { class: "badge muted" }, "מהמאגר"),
                   el("span", { class: "badge" + (u ? " muted" : "") }, u ? `שימשה ${u} ${u === 1 ? "פעם" : "פעמים"}` : "חדשה ✨"))),
               el("div", { class: "builder-btns" },
                 el("button", { class: "copy-btn", type: "button", title: "למעלה", onclick: () => move(i, -1) }, "▲"),
@@ -540,7 +576,7 @@
     show(
       teacherBar(),
       el("h1", {}, "🧩 בניית שאלון משולב"),
-      el("p", { class: "subtitle" }, `שאלות ברמת 4 יחידות שמשלבות כמה נושאים. במאגר ${BANK.questions.length} שאלות.`),
+      el("p", { class: "subtitle" }, `במאגר ${BANK.questions.length} שאלות משולבות ברמת 4 יחידות, ועוד ${POOL.length - BANK.questions.length} שאלות מהשאלונים באתר. בכל נושא אפשר לבחור תתי-נושאים.`),
       el("div", { class: "card builder-form" },
         el("label", { class: "builder-row" }, el("span", {}, "שם השאלון:"), titleInp),
         el("label", { class: "builder-row" }, el("span", {}, "מספר שאלות כללי:"), totalInp),

@@ -545,6 +545,13 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .builder-topic label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-width: 140px; }
 .builder-topic input[type=checkbox] { width: 18px; height: 18px; }
 .builder-topic small { color: var(--muted); }
+.builder-subs { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 8px;
+  border-top: 1px dashed var(--border); }
+.builder-sub { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: 1px solid var(--border);
+  border-radius: 999px; cursor: pointer; font-size: .9rem; }
+.builder-sub input { width: 16px; height: 16px; margin: 0; }
+.builder-sub small { color: var(--muted); }
+.builder-sub-all { display: inline-flex; gap: 6px; margin-inline-start: auto; }
 .builder-info { color: var(--muted); font-size: .9rem; margin: 0; }
 .builder-result { margin-top: 18px; }
 .builder-list { padding-inline-start: 22px; margin: 12px 0; }
