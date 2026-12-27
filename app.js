@@ -213,6 +213,8 @@
   const bankById = Object.fromEntries(POOL.map((q) => [q.id, q]));
   const SUBS = BANK.subtopics || {};
   const allSubs = Object.values(SUBS).flat();
+  // תתי-הנושאים שהיו בגרסה הראשונה (לשמירות ישנות בלי known)
+  const OLD_SUBS = ["משולשים", "מלבן", "ריבוע", "מעוין", "מקבילית", "דלתון", "טרפז", "מעגל", "מרובע חסום במעגל", "משיקים", "מערכת משוואות"];
   const topicOfSub = (s) => Object.keys(SUBS).find((t) => SUBS[t].includes(s));
   // שאלה מתאימה: כל הנושאים שלה נבחרו, ובכל נושא - לפחות אחד מתתי-הנושאים שלה נבחר
   const fits = (q, topics, subs) => q.topics.every((t) => {
@@ -413,11 +415,14 @@
       title: saved.title || "שאלון משולב",
       total: saved.total || 4,
       topics: (saved.topics || BANK.topics).filter((t) => BANK.topics.includes(t)),
-      subs: (saved.subs || allSubs).filter((x) => allSubs.includes(x)),
+      // תתי-נושאים שנוספו אחרי השמירה האחרונה - מסומנים כברירת מחדל
+      subs: saved.subs
+        ? [...saved.subs.filter((x) => allSubs.includes(x)), ...allSubs.filter((x) => !(saved.known || saved.subs).includes(x) && !OLD_SUBS.includes(x))]
+        : allSubs.slice(),
       need: saved.need || {},
       chosen: [], skipped: [], link: null,
     };
-    const remember = () => saveJSON(BSET_KEY, { title: st.title, total: st.total, topics: st.topics, subs: st.subs, need: st.need });
+    const remember = () => saveJSON(BSET_KEY, { title: st.title, total: st.total, topics: st.topics, subs: st.subs, known: allSubs, need: st.need });
     const usageOf = (id) => loadJSON(USAGE_KEY, {})[id] || 0;
     const poolOf = () => POOL.filter((q) => fits(q, st.topics, st.subs));
 
