@@ -197,7 +197,31 @@
   const onlyQuiz = (params.get("quiz") || "").split(",").map((s) => s.trim()).filter(Boolean);
   const onlyTopic = (params.get("topic") || "").trim();
   const topicsOf = (q) => [].concat(q.topic || []);
-  const limited = onlyQuiz.length > 0 || onlyTopic !== "";
+  const siteUrl = location.origin + location.pathname;
+
+  // ---------- שאלון משולב מהמאגר (bank.js): ?mix=id1,id2&title=... ----------
+  const BANK = window.BANK || { topics: [], topicNotes: {}, questions: [] };
+  const bankById = Object.fromEntries(BANK.questions.map((q) => [q.id, q]));
+  const mixIds = (params.get("mix") || "").split(",").map((s) => s.trim()).filter((id) => bankById[id]);
+  const mixUrl = (ids, title) => `${siteUrl}?mix=${ids.join(",")}` + (title ? `&title=${encodeURIComponent(title)}` : "");
+  const hashStr = (str) => { let h = 0; for (const c of str) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0).toString(36); };
+  function makeMixQuiz(ids, title) {
+    const qs = ids.map((id) => bankById[id]).filter(Boolean);
+    const topics = BANK.topics.filter((t) => qs.some((q) => q.topics.includes(t)));
+    return {
+      id: "mix-" + hashStr(ids.join(",")),
+      title: title || "שאלון משולב",
+      icon: "🧩",
+      description: `${qs.length} שאלות משולבות: ${topics.join(", ")}`,
+      topic: topics,
+      shuffle: false,
+      note: "📌 " + topics.map((t) => BANK.topicNotes[t]).filter(Boolean).join(" ") + " עגלו את התשובות ל-2 ספרות אחרי הנקודה.",
+      questions: qs,
+      share: mixUrl(ids, title),
+    };
+  }
+
+  const limited = onlyQuiz.length > 0 || onlyTopic !== "" || mixIds.length > 0;
 
   const TEACHER_KEY = "mechina-teacher";
   if (params.has("teacher")) {
@@ -209,12 +233,12 @@
   let teacher = params.has("teacher") && params.get("teacher") !== "off";
   try { teacher = teacher || (params.get("teacher") !== "off" && localStorage.getItem(TEACHER_KEY) === "1"); } catch { }
 
-  const visible = onlyQuiz.length ? quizzes.filter((q) => onlyQuiz.includes(q.id))
+  const visible = mixIds.length ? [makeMixQuiz(mixIds, (params.get("title") || "").trim())]
+    : onlyQuiz.length ? quizzes.filter((q) => onlyQuiz.includes(q.id))
     : onlyTopic ? quizzes.filter((q) => topicsOf(q).includes(onlyTopic))
     : teacher ? quizzes
     : quizzes.filter((q) => !q.hidden);
 
-  const siteUrl = location.origin + location.pathname;
   const shareUrl = (key, value) => `${siteUrl}?${key}=${encodeURIComponent(value)}`;
 
   // כפתור שמעתיק קישור (לא מפעיל את מה שמתחתיו)
@@ -234,6 +258,7 @@
     const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const quiz = visible.find((q) => q.id === id);
     if (quiz) startQuiz(quiz);
+    else if (id === "build" && teacher && !limited) renderBuilder();
     else renderHome();
     window.scrollTo(0, 0);
   }
@@ -291,8 +316,201 @@
   function teacherBar() {
     return el("div", { class: "teacher-bar" },
       el("span", {}, "👩‍🏫 מצב מורה: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה."),
-      el("a", { href: siteUrl + "?teacher=off" }, "יציאה ממצב מורה")
+      el("span", { class: "teacher-links" },
+        BANK.questions.length ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
+        el("a", { href: siteUrl + "?teacher=off" }, "יציאה ממצב מורה"))
     );
+  }
+
+  // ---------- בניית שאלון משולב מהמאגר (מצב מורה, #/build) ----------
+  //   בוחרים נושאים, מספר שאלות כללי ומינימום שאלות לכל נושא.
+  //   האתר מעדיף שאלות שעוד לא שימשו בבניות קודמות (המעקב נשמר בדפדפן הזה).
+  //   שמירה נותנת קישור: ?mix=id1,id2,...&title=...
+  const USAGE_KEY = "mechina-bank-usage", BUILDS_KEY = "mechina-bank-builds", BSET_KEY = "mechina-build-settings";
+  const loadJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+  const saveJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* אין אחסון */ } };
+
+  // keep - שאלות שנשארות; avoid - מזהים שלא לבחור
+  function pickQuestions(topics, need, total, keep = [], avoid = []) {
+    const usage = loadJSON(USAGE_KEY, {});
+    const pool = BANK.questions.filter((q) => q.topics.every((t) => topics.includes(t)));
+    const chosen = keep.slice();
+    const cov = (t) => chosen.filter((q) => q.topics.includes(t)).length;
+    while (chosen.length < total) {
+      const cands = pool.filter((q) => !chosen.includes(q) && !avoid.includes(q.id));
+      if (!cands.length) break;
+      // קודם: שאלה שמשלימה נושא שעוד חסר בו; אחר כך: שאלה שהשתמשו בה פחות פעמים; ובתיקו - אקראי
+      const score = (q) => q.topics.filter((t) => cov(t) < (need[t] || 0)).length * 1000 - (usage[q.id] || 0) * 10 + Math.random();
+      const s = cands.map((q) => [score(q), q]).sort((a, b) => b[0] - a[0]);
+      chosen.push(s[0][1]);
+    }
+    return chosen;
+  }
+
+  function renderBuilder() {
+    const saved = loadJSON(BSET_KEY, {});
+    const st = {
+      title: saved.title || "שאלון משולב",
+      total: saved.total || 4,
+      topics: (saved.topics || BANK.topics).filter((t) => BANK.topics.includes(t)),
+      need: saved.need || {},
+      chosen: [], skipped: [], link: null,
+    };
+    const remember = () => saveJSON(BSET_KEY, { title: st.title, total: st.total, topics: st.topics, need: st.need });
+    const usageOf = (id) => loadJSON(USAGE_KEY, {})[id] || 0;
+    const poolOf = () => BANK.questions.filter((q) => q.topics.every((t) => st.topics.includes(t)));
+
+    const info = el("p", { class: "builder-info" });
+    const resBox = el("div");
+    const histBox = el("div");
+    const updateInfo = () => {
+      const pool = poolOf();
+      const fresh = pool.filter((q) => !usageOf(q.id)).length;
+      info.textContent = st.topics.length
+        ? `שאלות מתאימות במאגר: ${pool.length} (מתוכן ${fresh} שעוד לא שימשו).`
+        : "בחרו לפחות נושא אחד.";
+    };
+
+    const titleInp = el("input", { class: "text-answer builder-title", type: "text", value: st.title,
+      oninput: (e) => { st.title = e.target.value; remember(); } });
+    const totalInp = el("input", { class: "text-answer builder-num", type: "number", min: "1", max: "30", value: st.total,
+      oninput: (e) => { st.total = Math.max(1, parseInt(e.target.value, 10) || 1); remember(); } });
+    const topicRows = BANK.topics.map((t) => {
+      const inBank = BANK.questions.filter((q) => q.topics.includes(t)).length;
+      const cb = el("input", { type: "checkbox", checked: st.topics.includes(t) ? "checked" : null,
+        onchange: (e) => {
+          st.topics = BANK.topics.filter((x) => (x === t ? e.target.checked : st.topics.includes(x)));
+          remember(); updateInfo();
+        } });
+      const n = el("input", { class: "text-answer builder-num", type: "number", min: "0", max: "30", value: st.need[t] || 0,
+        oninput: (e) => { st.need[t] = Math.max(0, parseInt(e.target.value, 10) || 0); remember(); } });
+      return el("div", { class: "builder-topic" },
+        el("label", {}, cb, " ", el("b", {}, t)),
+        el("span", {}, "לפחות ", n, " שאלות"),
+        el("small", {}, `(${inBank} שאלות במאגר כוללות את הנושא)`));
+    });
+
+    const build = () => {
+      st.skipped = [];
+      st.link = null;
+      st.chosen = pickQuestions(st.topics, st.need, st.total);
+      drawResult();
+    };
+
+    const replaceAt = (i) => {
+      const old = st.chosen[i];
+      st.skipped.push(old.id);
+      const rest = st.chosen.filter((_, j) => j !== i);
+      let res = pickQuestions(st.topics, st.need, st.chosen.length, rest, st.skipped);
+      let fresh = res.find((q) => !rest.includes(q));
+      if (!fresh) { // עברנו על כל המאגר - מתחילים שוב (בלי השאלה הנוכחית)
+        st.skipped = [old.id];
+        res = pickQuestions(st.topics, st.need, st.chosen.length, rest, st.skipped);
+        fresh = res.find((q) => !rest.includes(q));
+      }
+      if (!fresh) { alert("אין במאגר שאלה אחרת שמתאימה לנושאים שנבחרו."); return; }
+      st.chosen[i] = fresh;
+      st.link = null;
+      drawResult();
+    };
+
+    const move = (i, d) => {
+      const j = i + d;
+      if (j < 0 || j >= st.chosen.length) return;
+      [st.chosen[i], st.chosen[j]] = [st.chosen[j], st.chosen[i]];
+      st.link = null;
+      drawResult();
+    };
+
+    const save = () => {
+      const ids = st.chosen.map((q) => q.id);
+      const usage = loadJSON(USAGE_KEY, {});
+      ids.forEach((id) => (usage[id] = (usage[id] || 0) + 1));
+      saveJSON(USAGE_KEY, usage);
+      st.link = mixUrl(ids, st.title.trim());
+      const builds = loadJSON(BUILDS_KEY, []);
+      builds.unshift({ title: st.title.trim() || "שאלון משולב", ids, date: new Date().toLocaleDateString("he-IL"), url: st.link });
+      saveJSON(BUILDS_KEY, builds.slice(0, 30));
+      drawResult();
+      drawHistory();
+      updateInfo();
+    };
+
+    function drawResult() {
+      if (!st.chosen.length) {
+        resBox.replaceChildren(st.topics.length ? el("p", { class: "hint-box" }, "לא נמצאו שאלות מתאימות. בחרו נושאים אחרים.") : "");
+        return;
+      }
+      const warn = [];
+      if (st.chosen.length < st.total) warn.push(`במאגר יש רק ${st.chosen.length} שאלות שמתאימות לנושאים שנבחרו.`);
+      st.topics.forEach((t) => {
+        const c = st.chosen.filter((q) => q.topics.includes(t)).length;
+        if (c < (st.need[t] || 0)) warn.push(`בנושא "${t}" נמצאו רק ${c} שאלות (ביקשת ${st.need[t]}).`);
+      });
+      const coverage = st.topics.map((t) => `${t}: ${st.chosen.filter((q) => q.topics.includes(t)).length}`).join(" · ");
+      resBox.replaceChildren(el("div", { class: "card builder-result" },
+        el("h2", {}, "השאלון שנבנה"),
+        el("p", { class: "builder-info" }, `${st.chosen.length} שאלות. שאלות לפי נושא: ${coverage}`),
+        warn.length ? el("div", { class: "hint-box" }, warn.join(" ")) : null,
+        el("ol", { class: "builder-list" },
+          st.chosen.map((q, i) => {
+            const u = usageOf(q.id);
+            return el("li", {},
+              el("div", { class: "builder-q" },
+                el("b", {}, q.title),
+                el("div", { class: "builder-tags" },
+                  q.topics.map((t) => el("span", { class: "badge muted" }, t)),
+                  el("span", { class: "badge" + (u ? " muted" : "") }, u ? `שימשה ${u} ${u === 1 ? "פעם" : "פעמים"}` : "חדשה ✨"))),
+              el("div", { class: "builder-btns" },
+                el("button", { class: "copy-btn", type: "button", title: "למעלה", onclick: () => move(i, -1) }, "▲"),
+                el("button", { class: "copy-btn", type: "button", title: "למטה", onclick: () => move(i, 1) }, "▼"),
+                el("button", { class: "copy-btn", type: "button", onclick: () => replaceAt(i) }, "🔄 החלפה")));
+          })),
+        el("div", { class: "actions" },
+          el("button", { class: "btn", type: "button", onclick: save }, st.link ? "נשמר ✓ (שמירה נוספת)" : "💾 שמירה וקבלת קישור"),
+          el("button", { class: "btn secondary", type: "button", onclick: () => startQuiz(makeMixQuiz(st.chosen.map((q) => q.id), st.title.trim())) }, "👁️ תצוגה מקדימה"),
+          el("button", { class: "btn secondary", type: "button", onclick: build }, "🎲 בנייה מחדש")),
+        st.link ? el("div", { class: "builder-link" },
+          el("span", {}, "הקישור לשאלון:"),
+          el("a", { href: st.link, target: "_blank", rel: "noopener" }, "פתיחה"),
+          copyBtn(st.link)) : null
+      ));
+    }
+
+    function drawHistory() {
+      const builds = loadJSON(BUILDS_KEY, []);
+      histBox.replaceChildren(el("div", { class: "builder-history" },
+        el("h2", {}, "שאלונים שבנית"),
+        builds.length
+          ? el("ul", {}, builds.map((b) => el("li", {},
+              el("span", {}, `${b.date} · ${b.title} · ${b.ids.length} שאלות`),
+              el("a", { href: b.url, target: "_blank", rel: "noopener" }, "פתיחה"),
+              copyBtn(b.url, "🔗"))))
+          : el("p", { class: "builder-info" }, "עוד לא נשמרו שאלונים."),
+        el("p", { class: "builder-info" }, "המעקב אחרי שאלות שכבר שימשו נשמר בדפדפן הזה בלבד. ",
+          el("button", { class: "copy-btn", type: "button", onclick: () => {
+            if (!confirm("לאפס את המעקב? כל השאלות יסומנו שוב כחדשות.")) return;
+            saveJSON(USAGE_KEY, {});
+            updateInfo(); drawResult();
+          } }, "איפוס המעקב"))));
+    }
+
+    show(
+      teacherBar(),
+      el("h1", {}, "🧩 בניית שאלון משולב"),
+      el("p", { class: "subtitle" }, `שאלות ברמת 4 יחידות שמשלבות כמה נושאים. במאגר ${BANK.questions.length} שאלות.`),
+      el("div", { class: "card builder-form" },
+        el("label", { class: "builder-row" }, el("span", {}, "שם השאלון:"), titleInp),
+        el("label", { class: "builder-row" }, el("span", {}, "מספר שאלות כללי:"), totalInp),
+        el("div", { class: "builder-row" }, el("span", {}, "נושאים:")),
+        topicRows,
+        info,
+        el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: build }, "בנייה"))),
+      resBox,
+      histBox
+    );
+    updateInfo();
+    drawHistory();
   }
 
   // ---------- שאלון ----------
@@ -323,7 +541,7 @@
     state.i = Math.max(0, Math.min(questions.length - 1, i));
     if (!state.views[state.i]) state.views[state.i] = renderQuestion(quiz, questions, state, state.i);
     show(
-      el("div", { class: "title-row" }, el("h1", {}, quiz.title), teacher ? copyBtn(shareUrl("quiz", quiz.id)) : null),
+      el("div", { class: "title-row" }, el("h1", {}, quiz.title), teacher ? copyBtn(quiz.share || shareUrl("quiz", quiz.id)) : null),
       byline(quiz),
       quiz.note ? el("p", { class: "quiz-note" }, rich(quiz.note)) : null,
       navBar(quiz, questions, state),

@@ -533,3 +533,28 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .k-box input[type=range] { flex: 1 1 160px; max-width: 260px; }
 .k-val { font-family: Consolas, monospace; min-width: 70px; }
 .num-row .num-answer.many { width: 220px; }
+
+/* ---------- בניית שאלון משולב (מצב מורה) ---------- */
+.teacher-links { display: inline-flex; flex-wrap: wrap; gap: 8px 18px; }
+.builder-form { display: grid; gap: 12px; }
+.builder-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-weight: 600; }
+.builder-title { max-width: 360px; }
+.builder-num { width: 80px; text-align: center; }
+.builder-topic { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 10px; }
+.builder-topic label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; min-width: 140px; }
+.builder-topic input[type=checkbox] { width: 18px; height: 18px; }
+.builder-topic small { color: var(--muted); }
+.builder-info { color: var(--muted); font-size: .9rem; margin: 0; }
+.builder-result { margin-top: 18px; }
+.builder-list { padding-inline-start: 22px; margin: 12px 0; }
+.builder-list li { padding: 10px 0; border-bottom: 1px dashed var(--border); }
+.builder-list li > * { vertical-align: middle; }
+.builder-q { display: inline-flex; flex-direction: column; gap: 4px; margin-inline-end: 12px; }
+.builder-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.builder-btns { display: inline-flex; gap: 6px; margin-top: 6px; }
+.builder-link { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; font-weight: 600; }
+.builder-link a, .builder-history a { color: var(--primary); font-weight: 600; }
+.builder-history { margin-top: 26px; }
+.builder-history ul { list-style: none; padding: 0; margin: 8px 0 14px; display: grid; gap: 8px; }
+.builder-history li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
