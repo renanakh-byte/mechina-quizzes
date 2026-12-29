@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Cache-Control" content="no-cache">
+  <title>דף המשפטים - מכינה שנתית א</title>
+  <script>
+    // טוען תמיד את הגרסה העדכנית של הקבצים (בלי עותק ישן מהזיכרון של הדפדפן)
+    window.__v = Date.now();
+    document.write('<link rel="stylesheet" href="style.css?v=' + window.__v + '">');
+  </script>
+  <noscript><link rel="stylesheet" href="style.css"></noscript>
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">📚 מכינה שנתית א - דף המשפטים</span>
+  </header>
+
+  <main id="app" class="container"></main>
+
+
+  <script>window.THEOREMS_ONLY = true; // דף נפרד: רק המשפטים, בלי קישור לאתר השאלונים</script>
+  <script>
+    ["quizzes.js", "bank.js", "theorems.js", "graph.js", "geo.js", "app.js"].forEach(function (f) {
+      document.write('<script src="' + f + '?v=' + window.__v + '"><\/script>');
+    });
+  </script>
+</body>
+</html>

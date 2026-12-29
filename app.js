@@ -275,25 +275,27 @@
 
   // ---------- ניתוב פשוט לפי # ----------
   function route() {
+    if (window.THEOREMS_ONLY) { renderTheorems(); return; }
     const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const quiz = visible.find((q) => q.id === id);
     if (quiz) startQuiz(quiz);
     else if (id === "build" && teacher && !limited) renderBuilder();
-    else if (id === "theorems" && THEOREMS.length) renderTheorems();
+    else if (id === "theorems" && THEOREMS.length) location.replace(theoremsUrl); // קישורים ישנים
     else renderHome();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
-  document.getElementById("homeLink").addEventListener("click", (e) => {
+  document.getElementById("homeLink")?.addEventListener("click", (e) => {
     e.preventDefault();
     location.hash = "";
   });
 
-  // ---------- דף המשפטים (#/theorems) ----------
+  // ---------- דף המשפטים (theorems.html - דף נפרד, בלי קישור לאתר השאלונים) ----------
   const THEOREMS = window.THEOREMS || [];
+  const theoremsUrl = new URL("theorems.html", location.href.split(/[?#]/)[0]).href;
   // קישור לדף המשפטים בלשונית חדשה (כדי לא לאבד את ההתקדמות בשאלון), עם אותם פרמטרים של הקישור הנוכחי
   const theoremsLink = (text) => THEOREMS.length
-    ? el("a", { class: "theorems-link", href: location.pathname + location.search + "#/theorems", target: "_blank", rel: "noopener" }, text || "📚 דף המשפטים")
+    ? el("a", { class: "theorems-link", href: theoremsUrl, target: "_blank", rel: "noopener" }, text || "📚 דף המשפטים")
     : null;
   const usesTheorems = (quiz) => topicsOf(quiz).some((t) => t === "טריגונומטריה" || t === "גאומטריה");
 
@@ -301,7 +303,7 @@
   const theoremsText = () => "📚 דף המשפטים - גאומטריה וטריגונומטריה\n" +
     THEOREMS.map((s) => `\n${s.icon || ""} ${s.title}\n` +
       s.items.map((t, i) => `${i + 1}. ${t.replace(/\$|\*\*/g, "")}`).join("\n")).join("\n") +
-    `\n\n${siteUrl}#/theorems`;
+    `\n\n${theoremsUrl}`;
 
   function renderTheorems() {
     const textBtn = el("button", { class: "copy-btn", type: "button" }, "📋 העתקת הטקסט");
@@ -314,12 +316,12 @@
     show(
       el("div", { class: "title-row" }, el("h1", {}, "📚 דף המשפטים")),
       el("div", { class: "theorems-share" },
-        copyBtn(siteUrl + "#/theorems", "🔗 העתקת קישור לדף"),
+        copyBtn(theoremsUrl, "🔗 העתקת קישור לדף"),
         textBtn,
         el("button", { class: "copy-btn", type: "button", onclick: () => window.print() }, "🖨️ הדפסה / שמירה כ-PDF")),
       el("p", { class: "subtitle" }, "המשפטים שלפיהם אפשר לפתור את כל שאלוני הגאומטריה והטריגונומטריה באתר."),
       el("nav", { class: "theorems-toc" },
-        THEOREMS.map((s, i) => el("a", { href: "#/theorems", onclick: (e) => {
+        THEOREMS.map((s, i) => el("a", { href: "#th-" + i, onclick: (e) => {
           e.preventDefault();
           document.getElementById("th-" + i).scrollIntoView({ behavior: "smooth", block: "start" });
         } }, `${s.icon || ""} ${s.title}`))),
