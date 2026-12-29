@@ -142,12 +142,15 @@
     String(text).split(/([A-Za-z][A-Za-z0-9]*)/).filter(Boolean).map((t, i) =>
       /^[A-Za-z]/.test(t) ? el("bdi", {}, t) : document.createTextNode(t));
 
-  // טקסט עשיר: $...$ = נוסחה (משמאל לימין), **...** = הדגשה
+  // טקסט עשיר: $...$ = נוסחה (משמאל לימין), **...** = הדגשה,
+  // [[מונה // מכנה]] = שבר עם קו שבר אופקי בתוך טקסט בעברית (מימין לשמאל)
   const rich = (text) =>
     String(text ?? "")
-      .split(/(\$[^$]+\$|\*\*[^*]+\*\*)/)
+      .split(/(\[\[.+?\]\]|\$[^$]+\$|\*\*[^*]+\*\*)/)
       .filter(Boolean)
       .map((part) => {
+        const tf = /^\[\[(.+?)\s*\/\/\s*(.+?)\]\]$/.exec(part);
+        if (tf) return el("span", { class: "frac tfrac", dir: "rtl" }, el("span", { class: "frac-num" }, rich(tf[1])), el("span", { class: "frac-den" }, rich(tf[2])));
         if (part.startsWith("$") && part.endsWith("$") && part.length > 1)
         {
           // נוסחה של f בכחול ושל g בירוק - כמו הקווים בגרף
@@ -302,7 +305,7 @@
   // הדף כטקסט פשוט (להדבקה בהודעה או במסמך)
   const theoremsText = () => "📚 דף המשפטים - גאומטריה וטריגונומטריה\n" +
     THEOREMS.map((s) => `\n${s.icon || ""} ${s.title}\n` +
-      s.items.map((t, i) => `${i + 1}. ${t.replace(/\$|\*\*/g, "")}`).join("\n")).join("\n") +
+      s.items.map((t, i) => `${i + 1}. ${t.replace(/\[\[(.+?)\s*\/\/\s*(.+?)\]\]/g, "($1) / $2").replace(/\$|\*\*/g, "")}`).join("\n")).join("\n") +
     `\n\n${theoremsUrl}`;
 
   function renderTheorems() {
