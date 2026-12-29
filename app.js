@@ -202,12 +202,12 @@
   // ---------- שאלון משולב מהמאגר (bank.js): ?mix=id1,id2&title=... ----------
   const BANK = window.BANK || { topics: [], topicNotes: {}, questions: [] };
   // המאגר לבנייה: שאלות bank.js + כל השאלות מהשאלונים הרגילים שב-BANK.fromQuizzes
-  //   (מזהה: <שאלון>.<מספר שאלה>, נושא ותת-נושא לפי השאלון)
+  //   (מזהה: <שאלון>.<מספר שאלה>, או <שאלון>.<n> כשלשאלה יש n קבוע; נושא ותת-נושא לפי השאלון)
   const POOL = BANK.questions.slice();
   for (const [qid, [topic, sub]] of Object.entries(BANK.fromQuizzes || {})) {
     const qz = quizzes.find((z) => z.id === qid);
     if (!qz) continue;
-    qz.questions.forEach((q, i) => POOL.push({ ...q, id: `${qid}.${i + 1}`, title: `${qz.title} · שאלה ${i + 1}`,
+    qz.questions.forEach((q, i) => POOL.push({ ...q, id: `${qid}.${q.n || i + 1}`, title: `${qz.title} · שאלה ${i + 1}`,
       topics: [topic], sub: [sub], src: qz.title }));
   }
   const bankById = Object.fromEntries(POOL.map((q) => [q.id, q]));
