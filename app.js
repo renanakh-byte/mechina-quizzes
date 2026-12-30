@@ -561,7 +561,7 @@
         mistake: r.correct ? "" : r.mistake || "תשובה: " + plain(r.userAnswerText, 80), revealed: r.revealed }];
       parts.forEach((pt) => rows.push({
         n: q._n || i + 1,
-        title: plain(q.title || q.q, 80),
+        title: plain(q.title || String(q.q || "").replace(/\{f\}/g, "f(x)").replace(/\{g\}/g, "g(x)").replace(/\{p\}/g, "הנקודה"), 80),
         part: pt.part || "",
         topic: [].concat(q.topics || quiz.topic || [])[0] || "",
         sub: (q.sub && q.sub[0]) || (fq[quiz.id] || [])[1] || quiz.title,
@@ -622,7 +622,7 @@
         try { draw(await api("lecturer.add", { key, name: name.value.trim(), email: email.value.trim() })); }
         catch (e) { alert("לא הצלחנו להוסיף: " + e.message); add.disabled = false; add.textContent = "➕ הוספת מרצה"; }
       });
-      box.replaceChildren(
+      box.replaceChildren(...[
         el("p", {}, el("a", { class: "copy-btn", href: data.masterUrl, target: "_blank", rel: "noopener" }, "📊 הגיליון הראשי (כל המרצים)")),
         el("div", { class: "card" },
           el("h2", {}, "הוספת מרצה"),
@@ -648,8 +648,9 @@
               rm),
             el("h3", {}, "קבוצות"),
             groupsEditor({ key, lec: L.code }, L.groups));
-        })
-      );
+        }),
+      ].filter(Boolean));
+      if (data.warning) alert(data.warning);
     };
     load();
   }
