@@ -447,7 +447,11 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .copy-btn { font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 999px;
   border: 1px solid var(--primary); background: var(--card); color: var(--primary); white-space: nowrap; }
 .copy-btn:hover { background: var(--primary); color: #fff; }
-.card-share { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.card-share { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-wrap: wrap; gap: 6px; }
+.lect-toggle { font: inherit; font-size: .78rem; cursor: pointer; padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--card); color: var(--muted); white-space: nowrap; }
+.lect-toggle.on { background: #1f9d55; border-color: #1f9d55; color: #fff; font-weight: 600; }
+.lect-toggle:disabled { opacity: .6; cursor: wait; }
 .badge.muted { background: var(--border); color: var(--muted); }
 .topic-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -12px 0 20px; font-size: .9rem; color: var(--muted); }
 .topic-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--card); border: 1px solid var(--border);

@@ -256,7 +256,7 @@
   let teacher = params.has("teacher") && params.get("teacher") !== "off";
   try { teacher = teacher || (params.get("teacher") !== "off" && localStorage.getItem(TEACHER_KEY) === "1"); } catch { }
 
-  // ?lecturer -> מצב מרצה (קישור למרצים אחרים): כמו מצב מורה, אבל רק השאלונים המוכנים (בלי hidden).
+  // ?lecturer -> מצב מרצה (קישור למרצים אחרים): רק השאלונים שהודלקו "אצל המרצים" (lecturers.js), עם כפתורי העתקת קישור.
   //              הדפדפן זוכר את המצב; ?lecturer=off מבטל.
   const LECTURER_KEY = "mechina-lecturer";
   if (params.has("lecturer")) {
@@ -265,14 +265,97 @@
       else localStorage.setItem(LECTURER_KEY, "1");
     } catch { /* אין אחסון */ }
   }
-  let lecturer = !teacher && params.has("lecturer") && params.get("lecturer") !== "off";
+  let lecturer = params.has("lecturer") && params.get("lecturer") !== "off";
   try { lecturer = lecturer || (!teacher && params.get("lecturer") !== "off" && localStorage.getItem(LECTURER_KEY) === "1"); } catch { }
   if (lecturer) teacher = true;
+
+  // ---------- אילו שאלונים מופיעים אצל המרצים (lecturers.js בריפו) ----------
+  //   במצב מורה: כפתור בכל שאלון מדליק/מכבה. השמירה כותבת את lecturers.js ב-GitHub
+  //   בעזרת טוקן אישי שנשמר רק בדפדפן הזה. האתר מתעדכן אצל המרצים תוך כדקה-שתיים.
+  const lecturerSet = new Set(window.LECTURER_QUIZZES || []);
+  const GH = { repo: "renanakh-byte/mechina-quizzes", path: "lecturers.js", branch: "main" };
+  const GH_TOKEN_KEY = "mechina-gh-token";
+  const ghToken = () => { try { return localStorage.getItem(GH_TOKEN_KEY) || ""; } catch { return ""; } };
+  const ghApi = (token, opts = {}) => fetch(`https://api.github.com/repos/${GH.repo}/contents/${GH.path}`
+    + (opts.method ? "" : `?ref=${GH.branch}&t=${Date.now()}`), {
+    cache: "no-store", ...opts,
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", ...(opts.headers || {}) },
+  });
+  const parseLecturers = (txt) => { const m = txt.match(/LECTURER_QUIZZES\s*=\s*(\[[\s\S]*?\])/); return m ? JSON.parse(m[1]) : []; };
+  const lecturersFile = (ids) => "// השאלונים שמופיעים בקישור למרצים (?lecturer).\n"
+    + "// הקובץ מתעדכן אוטומטית מכפתורי \"אצל המרצים\" במצב מורה. אפשר גם לערוך אותו ידנית: רשימת id של שאלונים.\n"
+    + "window.LECTURER_QUIZZES = " + JSON.stringify(ids, null, 2) + ";\n";
+  function askToken() {
+    const t = (window.prompt("כדי שהכפתור ישמור באתר צריך טוקן של GitHub (פעם אחת בדפדפן הזה).\n"
+      + "יוצרים אותו ב-github.com/settings/personal-access-tokens/new:\n"
+      + "Repository access: רק mechina-quizzes. Permissions: Contents - Read and write.\n"
+      + "הדביקי כאן את הטוקן:") || "").trim();
+    if (t) try { localStorage.setItem(GH_TOKEN_KEY, t); } catch { }
+    return t;
+  }
+  // שמירה: קוראים את הקובץ העדכני מ-GitHub, משנים רק את השאלון הזה, וכותבים
+  async function setLecturerQuiz(id, on) {
+    let token = ghToken() || askToken();
+    if (!token) throw new Error("no-token");
+    const cur = await ghApi(token);
+    if (cur.status === 401 || cur.status === 403) { try { localStorage.removeItem(GH_TOKEN_KEY); } catch { } throw new Error("bad-token"); }
+    if (!cur.ok) throw new Error("read " + cur.status);
+    const data = await cur.json();
+    const txt = new TextDecoder().decode(Uint8Array.from(atob(data.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+    const ids = parseLecturers(txt).filter((x) => x !== id);
+    if (on) ids.push(id);
+    const order = quizzes.map((q) => q.id);
+    ids.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+    const body = lecturersFile(ids);
+    const put = await ghApi(token, { method: "PUT", body: JSON.stringify({
+      message: (on ? "Lecturers: show " : "Lecturers: hide ") + id, branch: GH.branch, sha: data.sha,
+      content: btoa(String.fromCharCode(...new TextEncoder().encode(body))) }) });
+    if (!put.ok) throw new Error("write " + put.status);
+    lecturerSet.clear(); ids.forEach((x) => lecturerSet.add(x));
+  }
+  // במצב מורה עם טוקן: מסנכרנים את המצב מ-GitHub (האתר עצמו יכול לפגר כדקה אחרי שמירה)
+  async function syncLecturers() {
+    const token = ghToken();
+    if (!token) return;
+    try {
+      const r = await ghApi(token, { headers: { Accept: "application/vnd.github.raw" } });
+      if (!r.ok) return;
+      const ids = parseLecturers(await r.text());
+      lecturerSet.clear(); ids.forEach((x) => lecturerSet.add(x));
+      document.querySelectorAll(".lect-toggle").forEach((b) => b._paint && b._paint());
+    } catch { }
+  }
+  function lecturerToggle(q) {
+    const btn = el("button", { class: "lect-toggle", type: "button" });
+    btn._paint = () => {
+      const on = lecturerSet.has(q.id);
+      btn.classList.toggle("on", on);
+      btn.textContent = on ? "👩‍🏫 אצל המרצים: דולק" : "👩‍🏫 אצל המרצים: כבוי";
+      btn.title = on ? "לחיצה תסתיר את השאלון מהקישור למרצים" : "לחיצה תציג את השאלון בקישור למרצים";
+    };
+    btn._paint();
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (btn.disabled) return;
+      btn.disabled = true; btn.textContent = "שומר…";
+      try {
+        await setLecturerQuiz(q.id, !lecturerSet.has(q.id));
+        btn._paint(); btn.textContent += " ✓";
+        setTimeout(btn._paint, 2500);
+      } catch (err) {
+        btn._paint();
+        if (err.message === "bad-token") alert("הטוקן לא עבד (אולי פג תוקפו או שאין לו הרשאת כתיבה). נסי שוב עם טוקן חדש.");
+        else if (err.message !== "no-token") alert("השמירה לא הצליחה (" + err.message + "). בדקי את החיבור לאינטרנט ונסי שוב.");
+      } finally { btn.disabled = false; }
+    });
+    return btn;
+  }
 
   const visible = mixIds.length ? [makeMixQuiz(mixIds, (params.get("title") || "").trim())]
     : onlyQuiz.length ? quizzes.filter((q) => onlyQuiz.includes(q.id))
     : onlyTopic ? quizzes.filter((q) => topicsOf(q).includes(onlyTopic))
-    : teacher && !lecturer ? quizzes
+    : lecturer ? quizzes.filter((q) => lecturerSet.has(q.id))
+    : teacher ? quizzes
     : quizzes.filter((q) => !q.hidden);
 
   const shareUrl = (key, value) => `${siteUrl}?${key}=${encodeURIComponent(value)}`;
@@ -295,12 +378,13 @@
     const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
     const quiz = visible.find((q) => q.id === id);
     if (quiz) startQuiz(quiz);
-    else if (id === "build" && teacher && !limited) renderBuilder();
+    else if (id === "build" && teacher && !lecturer && !limited) renderBuilder();
     else if (id === "theorems" && THEOREMS.length) location.replace(theoremsUrl); // קישורים ישנים
     else renderHome();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
+  if (teacher && !lecturer) syncLecturers();
   document.getElementById("homeLink")?.addEventListener("click", (e) => {
     e.preventDefault();
     location.hash = "";
@@ -364,15 +448,23 @@
       return;
     }
     const showTeacher = teacher && !limited;
+    if (lecturer && !limited && visible.length === 0) {
+      show(
+        teacherBar(),
+        el("h1", {}, "שאלונים למרצים"),
+        el("p", { class: "subtitle" }, "עוד אין כאן שאלונים. הם יופיעו כאן בקרוב.")
+      );
+      return;
+    }
     const title = onlyTopic ? `שאלונים בנושא: ${onlyTopic}` : visible.length === 1 && limited ? "השאלון שלכם" : showTeacher ? "כל השאלונים" : "בחרו שאלון";
     const topics = [...new Set(quizzes.flatMap(topicsOf))];
     const open = (q) => (location.hash = "/" + q.id);
     show(
       showTeacher ? teacherBar() : null,
-      el("h1", {}, title),
+      el("h1", {}, lecturer ? "שאלונים למרצים" : title),
       el("p", { class: "subtitle" }, visible.length === 1 ? "שאלון אחד זמין" : `${visible.length} שאלונים זמינים`),
       visible.some(usesTheorems) ? el("p", { class: "theorems-home" }, theoremsLink("📚 דף המשפטים בגאומטריה ובטריגונומטריה")) : null,
-      showTeacher && topics.length
+      showTeacher && !lecturer && topics.length
         ? el("div", { class: "topic-links" },
             el("span", {}, "קישור לנושא שלם:"),
             topics.map((t) => el("span", { class: "topic-chip" }, t, copyBtn(shareUrl("topic", t), "🔗"))))
@@ -392,7 +484,7 @@
               showTeacher && q.hidden ? el("span", { class: "badge muted" }, "מוסתר") : null,
               q.id in best ? el("span", { class: "badge" }, `שיא: ${best[q.id]}%`) : null
             ),
-            showTeacher ? el("div", { class: "card-share" }, copyBtn(shareUrl("quiz", q.id))) : null
+            showTeacher ? el("div", { class: "card-share" }, copyBtn(shareUrl("quiz", q.id)), !lecturer ? lecturerToggle(q) : null) : null
           )
         )
       )
@@ -402,10 +494,10 @@
   function teacherBar() {
     return el("div", { class: "teacher-bar" },
       el("span", {}, lecturer
-        ? "👩‍🏫 מצב מרצה: כאן כל השאלונים המוכנים. לכל שאלון ולכל נושא יש כפתור להעתקת קישור. שולחים את הקישור לסטודנטים, והם רואים רק את מה שבקישור."
-        : "👩‍🏫 מצב מורה: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה."),
+        ? "👩‍🏫 לכל שאלון יש כפתור להעתקת קישור. שולחים את הקישור לסטודנטים, והם רואים רק את השאלון שבקישור."
+        : "👩‍🏫 מצב מורה: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה. הכפתור \"אצל המרצים\" קובע אם השאלון מופיע בקישור למרצים."),
       el("span", { class: "teacher-links" },
-        POOL.length ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
+        POOL.length && !lecturer ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
         !lecturer ? copyBtn(siteUrl + "?lecturer", "🔗 קישור למרצים") : null,
         el("a", { href: siteUrl + (lecturer ? "?lecturer=off" : "?teacher=off") }, lecturer ? "יציאה ממצב מרצה" : "יציאה ממצב מורה"))
     );
