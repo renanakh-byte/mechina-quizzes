@@ -503,7 +503,7 @@
       el("span", { class: "teacher-links" },
         POOL.length && !lecturer ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
         !lecturer ? copyBtn(siteUrl + "?lecturer", "🔗 קישור למרצים") : null,
-        el("a", { href: siteUrl + (lecturer ? "?lecturer=off" : "?teacher=off") }, lecturer ? "יציאה מתצוגת מרצים" : "יציאה ממצב עורך"))
+        !lecturer ? el("a", { href: siteUrl + "?teacher=off" }, "יציאה ממצב עורך") : null)
     );
   }
 
