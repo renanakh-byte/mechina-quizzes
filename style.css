@@ -579,6 +579,13 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .theorems-sec { margin-bottom: 16px; scroll-margin-top: 12px; }
 .theorems-sec h2 { margin: 0 0 10px; font-size: 1.15rem; }
 .theorems-sec ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 8px; line-height: 1.6; }
+.th-item { display: flex; gap: 14px; align-items: center; justify-content: space-between; }
+.th-text { flex: 1 1 auto; }
+.th-fig { flex: 0 0 190px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+.th-fig .geo-pt-label { font-size: 15px; }
+.th-fig .geo-seg-label, .th-fig .geo-angle-label { font-size: 13px; }
+.geo-tick { stroke: var(--text); stroke-width: 1.8; }
+@media (max-width: 560px) { .th-fig { flex-basis: 140px; } }
 .theorems-share { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
 @media print {
   .topbar, .theorems-toc, .theorems-share, .teacher-bar { display: none !important; }

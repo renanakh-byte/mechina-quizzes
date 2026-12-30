@@ -305,7 +305,7 @@
   // הדף כטקסט פשוט (להדבקה בהודעה או במסמך)
   const theoremsText = () => "📚 דף המשפטים - גאומטריה וטריגונומטריה\n" +
     THEOREMS.map((s) => `\n${s.icon || ""} ${s.title}\n` +
-      s.items.map((t, i) => `${i + 1}. ${t.replace(/\[\[(.+?)\s*\/\/\s*(.+?)\]\]/g, "($1) / $2").replace(/\$|\*\*/g, "")}`).join("\n")).join("\n") +
+      s.items.map((it, i) => `${i + 1}. ${(it.t || it).replace(/\[\[(.+?)\s*\/\/\s*(.+?)\]\]/g, "($1) / $2").replace(/\$|\*\*/g, "")}`).join("\n")).join("\n") +
     `\n\n${theoremsUrl}`;
 
   function renderTheorems() {
@@ -330,7 +330,13 @@
         } }, `${s.icon || ""} ${s.title}`))),
       el("div", {}, THEOREMS.map((s, i) => el("section", { class: "card theorems-sec", id: "th-" + i },
         el("h2", {}, `${s.icon || ""} ${s.title}`),
-        el("ol", {}, s.items.map((t) => el("li", {}, rich(t)))))))
+        el("ol", {}, s.items.map((it) => {
+          if (!it.fig) return el("li", {}, rich(it));
+          const fig = window.GeoQ ? GeoQ._internals.drawFigure(it.fig, false, { W: 300, H: 210, PAD: 30, arc: 18 }) : null;
+          return el("li", {}, el("div", { class: "th-item" },
+            el("div", { class: "th-text" }, rich(it.t)),
+            fig ? el("div", { class: "th-fig" }, fig) : null));
+        })))))
     );
   }
 

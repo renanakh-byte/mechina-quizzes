@@ -42,12 +42,16 @@
   const fmt = (n) => String(Math.round(n * 100) / 100);
 
   // ---------- שרטוט ----------
-  function drawFigure(fig, showAux) {
-    const W = 460, H = 320, PAD = 42;
+  // size (לא חובה): { W, H, PAD, arc } - שרטוט קטן (דף המשפטים)
+  // תוספות לא חובה: dashed: [["A","B"]] - קטע מקווקו, ticks: [["A","B",1]] - סימון קטעים שווים (מספר קווים),
+  // texts: [{ at: [x, y], text }] - כיתוב חופשי, hidden: ["M"] - נקודה בלי עיגול ושם
+  function drawFigure(fig, showAux, size) {
+    const { W = 460, H = 320, PAD = 42, arc = 24 } = size || {};
     const pts = { ...fig.points, ...((showAux && fig.aux && fig.aux.points) || {}) };
     const circles = fig.circles || [];
     const all = Object.values(pts);
     circles.forEach(({ c, r }) => all.push([c[0] - r, c[1] - r], [c[0] + r, c[1] + r]));
+    (fig.texts || []).forEach(({ at }) => all.push(at));
     const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const sc = Math.min((W - 2 * PAD) / (maxX - minX || 1), (H - 2 * PAD) / (maxY - minY || 1));
@@ -82,12 +86,12 @@
       let d = a2 - a1;
       while (d <= -Math.PI) d += 2 * Math.PI;
       while (d > Math.PI) d -= 2 * Math.PI;
-      const r = 24;
+      const r = arc;
       const sx = vx + r * Math.cos(a1), sy = vy + r * Math.sin(a1);
       const ex = vx + r * Math.cos(a1 + d), ey = vy + r * Math.sin(a1 + d);
       svg.append(svgEl("path", { d: `M${sx} ${sy} A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${ex} ${ey}`, class: "geo-arc " + (cls || "") }));
       if (label) {
-        const m = a1 + d / 2, R = r + 16, [sx2, sy2] = shift || [0, 0];
+        const m = a1 + d / 2, R = r + (size ? 12 : 16), [sx2, sy2] = shift || [0, 0];
         svg.append(svgEl("text", { x: vx + R * Math.cos(m) + sx2, y: vy + R * Math.sin(m) - sy2, class: "geo-angle-label" }, label));
       }
     };
@@ -119,11 +123,25 @@
       (fig.aux.right || []).forEach((r) => rightMark(r, "aux"));
       (fig.aux.labels || []).forEach((l) => segLabel(l, "aux"));
     }
+    (fig.dashed || []).forEach(([a, b]) => line(a, b, "geo-aux"));
+    (fig.ticks || []).forEach(([a, b, n]) => {
+      const [x1, y1] = P(a), [x2, y2] = P(b);
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+      for (let k = 0; k < (n || 1); k++) {
+        const t = (k - ((n || 1) - 1) / 2) * 5, mx = (x1 + x2) / 2 + ux * t, my = (y1 + y2) / 2 + uy * t;
+        svg.append(svgEl("line", { x1: mx - uy * 6, y1: my + ux * 6, x2: mx + uy * 6, y2: my - ux * 6, class: "geo-tick" }));
+      }
+    });
     (fig.right || []).forEach((r) => rightMark(r));
     (fig.angles || []).forEach((a) => angleArc(a));
     (fig.labels || []).forEach((l) => segLabel(l));
+    (fig.texts || []).forEach(({ at, text }) => svg.append(svgEl("text", {
+      x: offX + (at[0] - minX) * sc, y: H - (offY + (at[1] - minY) * sc), class: "geo-seg-label",
+    }, text)));
     // קודקודים ושמות
+    const hidden = new Set(fig.hidden || []);
     for (const name of Object.keys(pts)) {
+      if (hidden.has(name)) continue;
       const [x, y] = P(name);
       svg.append(svgEl("circle", { cx: x, cy: y, r: 3.2, class: "geo-pt" }));
       const dir = fig.labelDir && fig.labelDir[name];
