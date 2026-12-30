@@ -385,6 +385,10 @@
   }
   window.addEventListener("hashchange", route);
   if (teacher && !lecturer) syncLecturers();
+  // תווית בפס העליון: "עורך" באתר שלי, "מרצים" באתר של המרצים
+  if (teacher && !limited && !window.THEOREMS_ONLY) {
+    document.querySelector(".topbar")?.append(el("span", { class: "mode-tag" + (lecturer ? " lect" : "") }, lecturer ? "👩‍🏫 מרצים" : "✏️ עורך"));
+  }
   document.getElementById("homeLink")?.addEventListener("click", (e) => {
     e.preventDefault();
     location.hash = "";
@@ -494,12 +498,12 @@
   function teacherBar() {
     return el("div", { class: "teacher-bar" },
       el("span", {}, lecturer
-        ? "👩‍🏫 לכל שאלון יש כפתור להעתקת קישור. שולחים את הקישור לסטודנטים, והם רואים רק את השאלון שבקישור."
-        : "👩‍🏫 מצב מורה: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה. הכפתור \"אצל המרצים\" קובע אם השאלון מופיע בקישור למרצים."),
+        ? "👩‍🏫 מרצים: לכל שאלון יש כפתור להעתקת קישור. שולחים את הקישור לסטודנטים, והם רואים רק את השאלון שבקישור."
+        : "✏️ עורך: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה. הכפתור \"אצל המרצים\" קובע אם השאלון מופיע בקישור למרצים."),
       el("span", { class: "teacher-links" },
         POOL.length && !lecturer ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
         !lecturer ? copyBtn(siteUrl + "?lecturer", "🔗 קישור למרצים") : null,
-        el("a", { href: siteUrl + (lecturer ? "?lecturer=off" : "?teacher=off") }, lecturer ? "יציאה ממצב מרצה" : "יציאה ממצב מורה"))
+        el("a", { href: siteUrl + (lecturer ? "?lecturer=off" : "?teacher=off") }, lecturer ? "יציאה מתצוגת מרצים" : "יציאה ממצב עורך"))
     );
   }
 
