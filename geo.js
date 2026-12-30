@@ -161,6 +161,7 @@
   //   shade: [{ from: -1, to: 3, after: 2 }]           - תחום פתרון על ציר x (אפשר -Infinity / Infinity)
   //   k: { min: -1, max: 6, step: 0.5, value: 2 }      - ישר y = k עם מכוון
   //   k: { name: "m", line: "y = x + m", f: (x, m) => x + m, ... }  - ישר אחר שתלוי בפרמטר
+  //   xnums: false, ynums: false                      - בלי מספרים על הצירים (כדי שלא יקראו את התשובה מהשרטוט)
   // }
   // after: i - הפריט מופיע רק אחרי שסעיף i נפתר (מתחילים מ-0)
   function drawPlot(plot, stage, kVal, mini) {
@@ -203,9 +204,9 @@
       const tstep = step * ((x1 - x0) / step > 12 ? 2 : 1);
       const tystep = ystep * ((y1 - y0) / ystep > 12 ? 2 : 1);
       for (let x = Math.ceil(x0 / tstep) * tstep; x <= x1 - 0.01; x += tstep)
-        if (Math.abs(x) > 1e-9 && x > x0 + 0.01) ticks.append(svgEl("text", { x: X(x), y: yAx + 15, "text-anchor": "middle" }, String(+x.toFixed(2))));
+        if (plot.xnums !== false && Math.abs(x) > 1e-9 && x > x0 + 0.01) ticks.append(svgEl("text", { x: X(x), y: yAx + 15, "text-anchor": "middle" }, String(+x.toFixed(2))));
       for (let y = Math.ceil(y0 / tystep) * tystep; y <= y1 - 0.01; y += tystep)
-        if (Math.abs(y) > 1e-9 && y > y0 + 0.01) ticks.append(svgEl("text", { x: xAx - 6, y: Y(y) + 5, "text-anchor": "end" }, String(+y.toFixed(2))));
+        if (plot.ynums !== false && Math.abs(y) > 1e-9 && y > y0 + 0.01) ticks.append(svgEl("text", { x: xAx - 6, y: Y(y) + 5, "text-anchor": "end" }, String(+y.toFixed(2))));
       ticks.append(svgEl("text", { x: W - PAD + 4, y: yAx - 8, class: "axis-name", "text-anchor": "end" }, "x"));
       ticks.append(svgEl("text", { x: xAx + 8, y: PAD + 4, class: "axis-name" }, "y"));
       svg.append(ticks);
