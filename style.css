@@ -51,6 +51,7 @@ body {
 
 .container { width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 16px; flex: 1; }
 .footer { text-align: center; color: var(--muted); padding: 16px; font-size: .9rem; }
+.footer .credit { font-weight: 600; margin-bottom: 4px; }
 
 h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .subtitle { color: var(--muted); margin: 0 0 24px; }
@@ -590,5 +591,11 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 @media print {
   .topbar, .theorems-toc, .theorems-share, .teacher-bar { display: none !important; }
   body { background: #fff; }
+  /* שם המחברת בתחתית כל עמוד מודפס */
+  @page { margin-bottom: 16mm; }
+  .no-print { display: none !important; }
+  .footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 4px 0 0; background: #fff; color: #555; font-size: 9pt; border-top: 1px solid #ccc; }
+  .footer .credit { margin: 0; }
+  .container { padding-bottom: 12mm; }
   .theorems-sec { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
 }

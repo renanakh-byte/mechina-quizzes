@@ -256,10 +256,23 @@
   let teacher = params.has("teacher") && params.get("teacher") !== "off";
   try { teacher = teacher || (params.get("teacher") !== "off" && localStorage.getItem(TEACHER_KEY) === "1"); } catch { }
 
+  // ?lecturer -> מצב מרצה (קישור למרצים אחרים): כמו מצב מורה, אבל רק השאלונים המוכנים (בלי hidden).
+  //              הדפדפן זוכר את המצב; ?lecturer=off מבטל.
+  const LECTURER_KEY = "mechina-lecturer";
+  if (params.has("lecturer")) {
+    try {
+      if (params.get("lecturer") === "off") localStorage.removeItem(LECTURER_KEY);
+      else localStorage.setItem(LECTURER_KEY, "1");
+    } catch { /* אין אחסון */ }
+  }
+  let lecturer = !teacher && params.has("lecturer") && params.get("lecturer") !== "off";
+  try { lecturer = lecturer || (!teacher && params.get("lecturer") !== "off" && localStorage.getItem(LECTURER_KEY) === "1"); } catch { }
+  if (lecturer) teacher = true;
+
   const visible = mixIds.length ? [makeMixQuiz(mixIds, (params.get("title") || "").trim())]
     : onlyQuiz.length ? quizzes.filter((q) => onlyQuiz.includes(q.id))
     : onlyTopic ? quizzes.filter((q) => topicsOf(q).includes(onlyTopic))
-    : teacher ? quizzes
+    : teacher && !lecturer ? quizzes
     : quizzes.filter((q) => !q.hidden);
 
   const shareUrl = (key, value) => `${siteUrl}?${key}=${encodeURIComponent(value)}`;
@@ -388,10 +401,13 @@
 
   function teacherBar() {
     return el("div", { class: "teacher-bar" },
-      el("span", {}, "👩‍🏫 מצב מורה: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה."),
+      el("span", {}, lecturer
+        ? "👩‍🏫 מצב מרצה: כאן כל השאלונים המוכנים. לכל שאלון ולכל נושא יש כפתור להעתקת קישור. שולחים את הקישור לסטודנטים, והם רואים רק את מה שבקישור."
+        : "👩‍🏫 מצב מורה: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה."),
       el("span", { class: "teacher-links" },
         POOL.length ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
-        el("a", { href: siteUrl + "?teacher=off" }, "יציאה ממצב מורה"))
+        !lecturer ? copyBtn(siteUrl + "?lecturer", "🔗 קישור למרצים") : null,
+        el("a", { href: siteUrl + (lecturer ? "?lecturer=off" : "?teacher=off") }, lecturer ? "יציאה ממצב מרצה" : "יציאה ממצב מורה"))
     );
   }
 
