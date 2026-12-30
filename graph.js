@@ -531,7 +531,7 @@
       .replace(/\{g\}/g, () => `$${gText}$`)
       .replace(/\{p\}/g, () => (p ? `$${pt(p[0], p[1])}$` : ""));
 
-    let attempts = 0, solved = false, firstAnswer = null, correctText = `$${gText}$`;
+    let attempts = 0, solved = false, firstAnswer = null, firstMistake = null, correctText = `$${gText}$`;
     const hintBox = el("div", { "aria-live": "polite" });
     const checkBtn = el("button", { class: "btn check-btn", disabled: true }, "✓ בדיקת תשובה");
     // בשאלות בחירה הבדיקה מיידית בלחיצה על תשובה, ולכן אין צורך בכפתור
@@ -540,7 +540,7 @@
 
     function fail(answerText, msg) {
       attempts++;
-      if (firstAnswer === null) firstAnswer = answerText;
+      if (firstAnswer === null) { firstAnswer = answerText; firstMistake = msg || "תשובה: " + answerText; }
       hintBox.replaceChildren(el("div", { class: "hint-box" }, el("strong", {}, "💡 רמז: "), rich(msg)));
     }
     function succeed(answerText, revealed = false) {
@@ -562,6 +562,8 @@
         attempts,
         userAnswerText: firstAnswer,
         correctText,
+        mistake: firstMistake,
+        revealed,
       });
     }
 

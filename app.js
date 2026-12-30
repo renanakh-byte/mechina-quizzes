@@ -262,12 +262,19 @@
   if (params.has("lecturer")) {
     try {
       if (params.get("lecturer") === "off") localStorage.removeItem(LECTURER_KEY);
-      else localStorage.setItem(LECTURER_KEY, "1");
+      else localStorage.setItem(LECTURER_KEY, params.get("lecturer") || "1");
     } catch { /* אין אחסון */ }
   }
   let lecturer = params.has("lecturer") && params.get("lecturer") !== "off";
   try { lecturer = lecturer || (!teacher && params.get("lecturer") !== "off" && localStorage.getItem(LECTURER_KEY) === "1"); } catch { }
   if (lecturer) teacher = true;
+  // קישור אישי של מרצה: ?lecturer=<קוד> (מאפשר קבוצות ואיסוף תוצאות)
+  let lecCode = "";
+  if (lecturer) {
+    let v = params.get("lecturer") || "";
+    if (!v) try { v = localStorage.getItem(LECTURER_KEY) || ""; } catch { }
+    if (/^[a-z0-9]{6,}$/i.test(v)) lecCode = v;
+  }
 
   // ---------- אילו שאלונים מופיעים אצל המרצים (lecturers.js בריפו) ----------
   //   במצב מורה: כפתור בכל שאלון מדליק/מכבה. השמירה כותבת את lecturers.js ב-GitHub
@@ -372,6 +379,281 @@
     return btn;
   };
 
+
+  // ============================================================
+  //  תוצאות למרצים: גיליון Google דרך Apps Script (הקוד וההוראות בתיקייה apps-script)
+  //   קישור לסטודנטים עם &g=<מזהה קבוצה> -> הסטודנט מקליד שם, והתוצאות נשלחות לגיליון של המרצה.
+  // ============================================================
+  const RESULTS_URL = (window.SITE && window.SITE.resultsUrl) || "";
+  const groupParam = (params.get("g") || "").trim();
+  const collect = !!(RESULTS_URL && groupParam);
+  const lecResults = () => lecturer && lecCode && RESULTS_URL;
+  const ADMIN_KEY = "mechina-admin-key";
+  const adminKey = () => { try { return localStorage.getItem(ADMIN_KEY) || ""; } catch { return ""; } };
+
+  async function api(action, data = {}) {
+    if (!RESULTS_URL) throw new Error("האתר עוד לא מחובר לגיליון התוצאות");
+    const r = await fetch(RESULTS_URL, { method: "POST", body: JSON.stringify({ action, ...data }) });
+    if (!r.ok) throw new Error("שגיאת רשת " + r.status);
+    const res = await r.json();
+    if (res.error) throw new Error(res.error);
+    return res;
+  }
+  // טקסט פשוט (בלי נוסחאות ועיצוב) לגיליון
+  const plain = (str, n = 120) => String(str == null ? "" : str)
+    .replace(/\[\[(.+?)\s*\/\/\s*(.+?)\]\]/g, "$1 / $2").replace(/\$|\*\*/g, "").replace(/\s+/g, " ").trim().slice(0, n);
+
+  // ---------- עריכת קבוצות (למרצה, ולי בדף "מרצים ותוצאות") ----------
+  function groupsEditor(auth, groups, onChange) {
+    const box = el("div", { class: "groups" });
+    const run = async (btn, action, data) => {
+      btn.disabled = true;
+      try {
+        const res = await api(action, { ...auth, ...data });
+        if (onChange) onChange(res.groups);
+        draw(res.groups);
+      } catch (e) { alert("הפעולה לא הצליחה: " + e.message); btn.disabled = false; }
+    };
+    const draw = (list) => {
+      const inp = el("input", { class: "text-answer", type: "text", placeholder: "קבוצה חדשה, למשל: מתמטיקה · סמסטר א' תשפ״ז" });
+      const add = el("button", { class: "copy-btn", type: "button" }, "➕ הוספה");
+      add.addEventListener("click", () => { const name = inp.value.trim(); if (name) run(add, "group.add", { name }); });
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") add.click(); });
+      box.replaceChildren(
+        list.length
+          ? el("ul", { class: "group-list" }, list.map((g) => {
+              const ren = el("button", { class: "copy-btn", type: "button", title: "שינוי שם" }, "✏️ שינוי שם");
+              ren.addEventListener("click", () => {
+                const name = (window.prompt("שם חדש לקבוצה:", g.name) || "").trim();
+                if (name && name !== g.name) run(ren, "group.rename", { gid: g.id, name });
+              });
+              const del = el("button", { class: "copy-btn danger", type: "button", title: "מחיקה" }, "🗑️ מחיקה");
+              del.addEventListener("click", () => {
+                if (confirm(`למחוק את הקבוצה "${g.name}"?\nכל התוצאות של הקבוצה יימחקו מהגיליון, וקישורים שנשלחו עם הקבוצה הזו יפסיקו לאסוף תוצאות.`))
+                  run(del, "group.delete", { gid: g.id });
+              });
+              return el("li", {},
+                el("span", { class: "group-name" }, g.name),
+                el("small", {}, g.count ? `${g.count} הגשות` : "אין עדיין הגשות"),
+                el("span", { class: "group-btns" }, ren, del));
+            }))
+          : el("p", { class: "hint" }, "עוד אין קבוצות."),
+        el("div", { class: "group-add" }, inp, add));
+    };
+    draw(groups);
+    return box;
+  }
+
+  // ---------- מרצה: הפרטים והקבוצות שלו ----------
+  let lecInfo = null; // { name, sheetUrl, groups }
+  const loadLecInfo = async () => (lecInfo = await api("lecturer.get", { lec: lecCode }));
+  function lecturerPanel() {
+    const box = el("div", { class: "card lect-panel" }, el("p", { class: "hint" }, "טוען את הקבוצות שלך…"));
+    const fill = () => box.replaceChildren(
+      el("h2", {}, `שלום ${lecInfo.name} 👋`),
+      el("p", {}, "כשמעתיקים קישור לשאלון אפשר לבחור קבוצה. הסטודנטים שנכנסים דרך הקישור מקלידים שם, והתוצאות שלהם נכנסות לגיליון שלך."),
+      lecInfo.sheetUrl ? el("p", {}, el("a", { class: "copy-btn", href: lecInfo.sheetUrl, target: "_blank", rel: "noopener" }, "📊 גיליון התוצאות שלי")) : null,
+      el("h3", {}, "הקבוצות שלי (קורסים וסמסטרים)"),
+      groupsEditor({ lec: lecCode }, lecInfo.groups, (g) => (lecInfo.groups = g)));
+    if (lecInfo) fill();
+    else loadLecInfo().then(fill).catch((e) =>
+      box.replaceChildren(el("div", { class: "feedback bad" }, "לא הצלחנו לטעון את הפרטים שלך: " + e.message)));
+    return box;
+  }
+
+  // ---------- מרצה: העתקת קישור לשאלון, עם או בלי איסוף תוצאות ----------
+  const lecShareBtn = (q) => el("button", { class: "copy-btn", type: "button",
+    onclick: (e) => { e.stopPropagation(); openShareDialog(q); } }, "🔗 העתקת קישור");
+  async function openShareDialog(q) {
+    const body = el("div", { class: "modal card", role: "dialog" }, el("p", { class: "hint" }, "טוען…"));
+    const overlay = el("div", { class: "modal-bg" }, body);
+    const close = () => overlay.remove();
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(); });
+    document.body.append(overlay);
+    try { if (!lecInfo) await loadLecInfo(); }
+    catch (e) {
+      body.replaceChildren(el("div", { class: "feedback bad" }, "לא הצלחנו לטעון את הקבוצות: " + e.message),
+        el("div", { class: "actions" }, copyBtn(shareUrl("quiz", q.id), "🔗 קישור בלי איסוף תוצאות"), el("button", { class: "btn secondary", onclick: close }, "סגירה")));
+      return;
+    }
+    const chk = el("input", { type: "checkbox" });
+    chk.checked = lecInfo.groups.length > 0;
+    const sel = el("select", { class: "group-select" });
+    const fillSel = (selected) => {
+      sel.replaceChildren(
+        el("option", { value: "" }, "בחרו קבוצה…"),
+        ...lecInfo.groups.map((g) => el("option", { value: g.id }, g.name)),
+        el("option", { value: "__new" }, "➕ קבוצה חדשה…"));
+      sel.value = selected || (lecInfo.groups.length === 1 ? lecInfo.groups[0].id : "");
+    };
+    fillSel();
+    sel.addEventListener("change", async () => {
+      if (sel.value !== "__new") return;
+      const name = (window.prompt("שם הקבוצה החדשה (למשל: מתמטיקה · סמסטר א' תשפ״ז):") || "").trim();
+      if (!name) return fillSel();
+      sel.disabled = true;
+      try { const res = await api("group.add", { lec: lecCode, name }); lecInfo.groups = res.groups; fillSel(res.id); }
+      catch (e) { alert("לא הצלחנו ליצור את הקבוצה: " + e.message); fillSel(); }
+      sel.disabled = false;
+    });
+    const groupRow = el("label", { class: "modal-row" }, el("span", {}, "קבוצה:"), sel);
+    const sync = () => { groupRow.style.display = chk.checked ? "" : "none"; };
+    chk.addEventListener("change", sync);
+    sync();
+    const copy = el("button", { class: "btn", type: "button" }, "🔗 העתקת הקישור");
+    copy.addEventListener("click", async () => {
+      let url = shareUrl("quiz", q.id);
+      if (chk.checked) {
+        if (!sel.value || sel.value === "__new") { alert("בחרו קבוצה."); return; }
+        url += "&g=" + encodeURIComponent(sel.value);
+      }
+      try { await navigator.clipboard.writeText(url); copy.textContent = "הועתק ✓"; setTimeout(close, 900); }
+      catch { window.prompt("העתיקו את הקישור:", url); close(); }
+    });
+    body.replaceChildren(
+      el("h2", {}, q.title),
+      el("label", { class: "modal-row" }, chk, el("span", {}, "לאסוף את התוצאות של הסטודנטים לגיליון שלי")),
+      groupRow,
+      el("p", { class: "hint" }, "מי שנכנס דרך קישור שאוסף תוצאות מתבקש להקליד שם פרטי ושם משפחה לפני שהוא מתחיל."),
+      el("div", { class: "actions" }, copy, el("button", { class: "btn secondary", type: "button", onclick: close }, "ביטול")));
+  }
+
+  // ---------- סטודנט: שם לפני השאלון (רק בקישור שאוסף תוצאות) ----------
+  let student = null; // { first, last }
+  function askStudentName(quiz, then) {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem("mechina-student") || "{}"); } catch { }
+    const first = el("input", { class: "text-answer", type: "text", autocomplete: "given-name" });
+    const last = el("input", { class: "text-answer", type: "text", autocomplete: "family-name" });
+    first.value = saved.first || ""; last.value = saved.last || "";
+    const err = el("p", { class: "name-err", "aria-live": "polite" });
+    const go = () => {
+      const f = first.value.trim().replace(/\s+/g, " "), l = last.value.trim().replace(/\s+/g, " ");
+      if (!f || !l) { err.textContent = "נא למלא שם פרטי ושם משפחה."; return; }
+      student = { first: f, last: l };
+      try { localStorage.setItem("mechina-student", JSON.stringify(student)); } catch { }
+      then();
+    };
+    [first, last].forEach((i) => i.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); }));
+    show(
+      el("h1", {}, quiz.title),
+      byline(quiz),
+      el("div", { class: "card name-card" },
+        el("h2", {}, "לפני שמתחילים"),
+        el("p", {}, "התוצאות שלך בשאלון יישלחו למרצה."),
+        el("label", { class: "name-row" }, el("span", {}, "שם פרטי:"), first),
+        el("label", { class: "name-row" }, el("span", {}, "שם משפחה:"), last),
+        err,
+        el("div", { class: "actions" }, el("button", { class: "btn", type: "button", onclick: go }, "התחלה ←")))
+    );
+    (first.value ? last : first).focus();
+  }
+
+  // ---------- שליחת התוצאות בסוף השאלון ----------
+  function submitResults(quiz, questions, state, pct, good, total, box) {
+    if (!state.attemptId) state.attemptId = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const fq = BANK.fromQuizzes || {};
+    const rows = [];
+    questions.forEach((q, i) => {
+      const r = state.results[i];
+      if (!r) return; // שאלה שלא נענתה
+      const parts = r.parts || [{ part: "", firstOk: r.correct, attempts: r.attempts, first: r.userAnswerText,
+        mistake: r.correct ? "" : r.mistake || "תשובה: " + plain(r.userAnswerText, 80), revealed: r.revealed }];
+      parts.forEach((pt) => rows.push({
+        n: q._n || i + 1,
+        title: plain(q.title || q.q, 80),
+        part: pt.part || "",
+        topic: [].concat(q.topics || quiz.topic || [])[0] || "",
+        sub: (q.sub && q.sub[0]) || (fq[quiz.id] || [])[1] || quiz.title,
+        ok: pt.firstOk ? 1 : 0,
+        attempts: pt.attempts || 0,
+        first: plain(pt.first, 80),
+        mistake: pt.firstOk ? "" : plain(pt.mistake, 200),
+        revealed: pt.revealed ? 1 : 0,
+      }));
+    });
+    const payload = {
+      g: groupParam, quiz: quiz.id, quizTitle: quiz.title, name: `${student.first} ${student.last}`,
+      score: pct, good, total, minutes: Math.round((Date.now() - (state.started || Date.now())) / 6000) / 10,
+      attemptId: state.attemptId, rows,
+    };
+    const send = async () => {
+      box.replaceChildren(el("span", {}, "שולח את התוצאות למרצה…"));
+      try {
+        await api("submit", payload);
+        box.replaceChildren(el("span", { class: "sent-ok" }, `✓ התוצאות נשלחו למרצה (${student.first} ${student.last})`));
+      } catch (e) {
+        box.replaceChildren(el("span", { class: "sent-bad" }, `התוצאות לא נשלחו (${e.message}). `),
+          el("button", { class: "copy-btn", type: "button", onclick: send }, "לנסות שוב"));
+      }
+    };
+    send();
+  }
+
+  // ---------- עורך: מרצים ותוצאות (#/lecturers) ----------
+  function renderLecturersAdmin() {
+    const box = el("div");
+    show(teacherBar(), el("h1", {}, "👥 מרצים ותוצאות"), box);
+    if (!RESULTS_URL) {
+      box.append(el("p", { class: "subtitle" }, "האתר עוד לא מחובר לגיליון התוצאות. ההוראות בקובץ apps-script/README.md."));
+      return;
+    }
+    let key = adminKey();
+    const load = async () => {
+      if (!key) {
+        key = (window.prompt("הדביקי את מפתח העורך (בגיליון הראשי, בלשונית \"הגדרות\"):") || "").trim();
+        if (!key) { box.replaceChildren(el("p", { class: "subtitle" }, "צריך את מפתח העורך כדי לנהל מרצים."), el("button", { class: "btn", onclick: load }, "הדבקת המפתח")); return; }
+        try { localStorage.setItem(ADMIN_KEY, key); } catch { }
+      }
+      box.replaceChildren(el("p", { class: "hint" }, "טוען…"));
+      try { draw(await api("admin.list", { key })); }
+      catch (e) {
+        if (/מפתח/.test(e.message)) { key = ""; try { localStorage.removeItem(ADMIN_KEY); } catch { } }
+        box.replaceChildren(el("div", { class: "feedback bad" }, "לא הצלחנו לטעון: " + e.message), el("div", { class: "actions" }, el("button", { class: "btn", onclick: load }, "לנסות שוב")));
+      }
+    };
+    const draw = (data) => {
+      const name = el("input", { class: "text-answer", type: "text", placeholder: "שם המרצה" });
+      const email = el("input", { class: "text-answer", type: "email", dir: "ltr", placeholder: "email@example.com" });
+      const add = el("button", { class: "btn", type: "button" }, "➕ הוספת מרצה");
+      add.addEventListener("click", async () => {
+        if (!name.value.trim() || !/\S+@\S+\.\S+/.test(email.value)) { alert("נא למלא שם ומייל."); return; }
+        add.disabled = true; add.textContent = "יוצר גיליון…";
+        try { draw(await api("lecturer.add", { key, name: name.value.trim(), email: email.value.trim() })); }
+        catch (e) { alert("לא הצלחנו להוסיף: " + e.message); add.disabled = false; add.textContent = "➕ הוספת מרצה"; }
+      });
+      box.replaceChildren(
+        el("p", {}, el("a", { class: "copy-btn", href: data.masterUrl, target: "_blank", rel: "noopener" }, "📊 הגיליון הראשי (כל המרצים)")),
+        el("div", { class: "card" },
+          el("h2", {}, "הוספת מרצה"),
+          el("p", { class: "hint" }, "נוצר גיליון תוצאות למרצה, והוא מקבל אליו הרשאה במייל (צריך חשבון Google עם המייל הזה)."),
+          el("div", { class: "group-add" }, name, email, add)),
+        data.lecturers.length ? null : el("p", { class: "subtitle" }, "עוד אין מרצים."),
+        ...data.lecturers.map((L) => {
+          const link = `${siteUrl}?lecturer=${L.code}`;
+          const rm = el("button", { class: "copy-btn danger", type: "button" }, "הסרת המרצה");
+          rm.addEventListener("click", async () => {
+            if (!confirm(`להסיר את ${L.name}?\nהקבוצות שלו יימחקו, והקישורים שלו יפסיקו לאסוף תוצאות. הגיליון שלו נשאר ב-Drive שלך, והתוצאות נשארות בגיליון הראשי.`)) return;
+            rm.disabled = true;
+            try { draw(await api("lecturer.remove", { key, code: L.code })); }
+            catch (e) { alert("לא הצליח: " + e.message); rm.disabled = false; }
+          });
+          return el("div", { class: "card lect-admin" },
+            el("h2", {}, L.name),
+            el("p", { class: "hint", dir: "ltr" }, L.email),
+            el("div", { class: "card-share" },
+              copyBtn(link, "🔗 הקישור האישי של המרצה"),
+              el("a", { class: "copy-btn", href: L.sheetUrl, target: "_blank", rel: "noopener" }, "📊 הגיליון שלו"),
+              el("a", { class: "copy-btn", href: link, target: "_blank", rel: "noopener" }, "👁️ האתר שלו"),
+              rm),
+            el("h3", {}, "קבוצות"),
+            groupsEditor({ key, lec: L.code }, L.groups));
+        })
+      );
+    };
+    load();
+  }
+
   // ---------- ניתוב פשוט לפי # ----------
   function route() {
     if (window.THEOREMS_ONLY) { renderTheorems(); return; }
@@ -379,6 +661,7 @@
     const quiz = visible.find((q) => q.id === id);
     if (quiz) startQuiz(quiz);
     else if (id === "build" && teacher && !lecturer && !limited) renderBuilder();
+    else if (id === "lecturers" && teacher && !lecturer && !limited) renderLecturersAdmin();
     else if (id === "theorems" && THEOREMS.length) location.replace(theoremsUrl); // קישורים ישנים
     else renderHome();
     window.scrollTo(0, 0);
@@ -455,6 +738,7 @@
     if (lecturer && !limited && visible.length === 0) {
       show(
         teacherBar(),
+        lecResults() ? lecturerPanel() : null,
         el("h1", {}, "שאלונים למרצים"),
         el("p", { class: "subtitle" }, "עוד אין כאן שאלונים. הם יופיעו כאן בקרוב.")
       );
@@ -465,6 +749,7 @@
     const open = (q) => (location.hash = "/" + q.id);
     show(
       showTeacher ? teacherBar() : null,
+      showTeacher && lecResults() ? lecturerPanel() : null,
       el("h1", {}, lecturer ? "שאלונים למרצים" : title),
       el("p", { class: "subtitle" }, visible.length === 1 ? "שאלון אחד זמין" : `${visible.length} שאלונים זמינים`),
       visible.some(usesTheorems) ? el("p", { class: "theorems-home" }, theoremsLink("📚 דף המשפטים בגאומטריה ובטריגונומטריה")) : null,
@@ -488,7 +773,7 @@
               showTeacher && q.hidden ? el("span", { class: "badge muted" }, "מוסתר") : null,
               q.id in best ? el("span", { class: "badge" }, `שיא: ${best[q.id]}%`) : null
             ),
-            showTeacher ? el("div", { class: "card-share" }, copyBtn(shareUrl("quiz", q.id)), !lecturer ? lecturerToggle(q) : null) : null
+            showTeacher ? el("div", { class: "card-share" }, lecResults() ? lecShareBtn(q) : copyBtn(shareUrl("quiz", q.id)), !lecturer ? lecturerToggle(q) : null) : null
           )
         )
       )
@@ -502,6 +787,7 @@
         : "✏️ עורך: רואים את כל השאלונים, ולכל שאלון יש כפתור להעתקת קישור. מי שמקבל את הקישור רואה רק את השאלון הזה. הכפתור \"אצל המרצים\" קובע אם השאלון מופיע בקישור למרצים."),
       el("span", { class: "teacher-links" },
         POOL.length && !lecturer ? el("a", { href: "#/build" }, "🧩 בניית שאלון משולב") : null,
+        !lecturer ? el("a", { href: "#/lecturers" }, "👥 מרצים ותוצאות") : null,
         !lecturer ? copyBtn(siteUrl + "?lecturer", "🔗 קישור למרצים") : null,
         !lecturer ? el("a", { href: siteUrl + "?teacher=off" }, "יציאה ממצב עורך") : null)
     );
@@ -721,7 +1007,9 @@
 
   // ---------- שאלון ----------
   function startQuiz(quiz) {
-    const questions = (quiz.shuffle ? shuffle(quiz.questions) : quiz.questions).map((q) => {
+    if (collect && !student) return askStudentName(quiz, () => startQuiz(quiz));
+    const numbered = quiz.questions.map((q, i) => ({ ...q, _n: q.n || i + 1 })); // מספר השאלה המקורי (לתוצאות)
+    const questions = (quiz.shuffle ? shuffle(numbered) : numbered).map((q) => {
       // ערבוב אפשרויות תוך שמירה על אינדקס התשובה הנכונה
       if ((q.type === "choice" || q.type === "multi") && quiz.shuffle) {
         const order = shuffle(q.options.map((_, i) => i));
@@ -738,7 +1026,7 @@
     });
 
     // results[i] = תוצאת שאלה i (או ריק אם עוד לא נענתה); views[i] = הכרטיס השמור של השאלה
-    const state = { i: 0, results: [], views: [] };
+    const state = { i: 0, results: [], views: [], started: Date.now() };
     goTo(quiz, questions, state, 0);
   }
 
@@ -747,7 +1035,7 @@
     state.i = Math.max(0, Math.min(questions.length - 1, i));
     if (!state.views[state.i]) state.views[state.i] = renderQuestion(quiz, questions, state, state.i);
     show(
-      el("div", { class: "title-row" }, el("h1", {}, quiz.title), teacher ? copyBtn(quiz.share || shareUrl("quiz", quiz.id)) : null),
+      el("div", { class: "title-row" }, el("h1", {}, quiz.title), teacher ? (lecResults() && !quiz.share ? lecShareBtn(quiz) : copyBtn(quiz.share || shareUrl("quiz", quiz.id))) : null),
       byline(quiz),
       quiz.note ? el("p", { class: "quiz-note" }, rich(quiz.note)) : null,
       usesTheorems(quiz) ? el("p", { class: "theorems-quiz" }, theoremsLink()) : null,
@@ -993,6 +1281,8 @@
     const pct = total ? Math.round((good / total) * 100) : 0;
     const retryMode = results.some((r) => r.attempts > 1) || quiz.questions.some((q) => String(q.type).startsWith("graph-") || q.type === "geo");
     saveBest(quiz.id, pct);
+    const sendBox = collect && student ? el("div", { class: "send-status" }) : null;
+    if (sendBox) submitResults(quiz, questions, state, pct, good, total, sendBox);
 
     const msg =
       pct === 100 ? "מושלם! 🏆" :
@@ -1007,6 +1297,7 @@
         el("p", { class: "subtitle", style: "margin:0" }, "הציון שלך"),
         el("div", { class: "result-score" }, `${pct}%`),
         el("p", {}, `${good} תשובות נכונות${retryMode ? " בניסיון הראשון" : ""} מתוך ${total}. ${msg}`),
+        sendBox,
         el("div", { class: "actions" },
           el("button", { class: "btn", onclick: () => startQuiz(quiz) }, "לנסות שוב"),
           el("button", { class: "btn secondary", onclick: () => (location.hash = "") }, limited && visible.length === 1 ? "חזרה למסך הפתיחה" : "לכל השאלונים")

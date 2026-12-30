@@ -313,11 +313,14 @@
         attempts: allFirst ? 1 : 2,
         userAnswerText: firstAnswers,
         correctText: q.parts.map((p, i) => `${String.fromCharCode(1488 + i)}. ${ansText(p)}`).join(" · "),
+        // לכל סעיף (לשליחת תוצאות למרצה)
+        parts: results.map((r, i) => ({ part: String.fromCharCode(1488 + i), firstOk: r.firstOk, attempts: r.attempts,
+          first: r.first, mistake: r.mistake, revealed: r.revealed })),
       });
     }
 
     q.parts.forEach((p, i) => {
-      const res = { firstOk: false, attempts: 0, first: null };
+      const res = { firstOk: false, attempts: 0, first: null, mistake: null, revealed: false };
       results.push(res);
       const fb = el("div", { "aria-live": "polite" });
       const heb = String.fromCharCode(1488 + i); // א, ב, ג...
@@ -335,7 +338,11 @@
       };
       const wrong = (answerText, msg) => {
         res.attempts++;
-        if (res.first === null) res.first = answerText;
+        if (res.first === null) {
+          res.first = answerText;
+          // הטעות: הרמז הייעודי אם יש, אחרת התשובה עצמה
+          res.mistake = msg && msg !== p.hint ? msg : "תשובה: " + answerText;
+        }
         const showSol = res.attempts >= 2 && p.solution;
         fb.replaceChildren(...[
           el("div", { class: "hint-box" }, el("strong", {}, "💡 רמז: "), rich(msg || p.hint || "בדקו שוב את החישוב.")),
@@ -343,6 +350,7 @@
             class: "btn secondary sol-btn",
             onclick: (e) => {
               e.target.remove();
+              res.revealed = true;
               fb.append(el("div", { class: "feedback bad" }, el("strong", {}, "הפתרון:"), el("div", { class: "explain" }, rich(p.solution))));
               lock();
               partDone();
