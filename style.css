@@ -635,3 +635,18 @@ a.copy-btn { display: inline-block; text-decoration: none; }
 .send-status { margin: 6px 0 12px; font-size: .95rem; }
 .sent-ok { color: var(--good); font-weight: 600; }
 .sent-bad { color: var(--bad); }
+
+/* ---------- הקלדת ביטוי (expr.js) ---------- */
+.expr-box { display: flex; flex-direction: column; gap: 6px; }
+.expr-box .expr-answer { width: 100%; max-width: 360px; flex: 1 1 220px; margin: 0; text-align: left; font-size: 1.05em; }
+.expr-preview { min-height: 2.2em; display: flex; align-items: center; gap: 6px; color: var(--text); }
+.expr-prev-label { color: var(--muted); font-size: .9em; }
+.expr-kb { display: flex; flex-wrap: wrap; gap: 5px; max-width: 520px; }
+.expr-key { min-width: 40px; height: 38px; padding: 0 9px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card); color: var(--text); font: inherit; font-size: .95em; cursor: pointer; }
+.expr-key:hover { border-color: var(--primary); background: var(--primary-soft); }
+.expr-key.var { font-style: italic; font-weight: 600; }
+.expr-key.del { color: var(--muted); }
+.expr-key .frac { font-size: .7em; line-height: 1; }
+.expr-note { margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: var(--primary-soft); font-size: .95em; }
+.geo-part.locked .expr-kb, .geo-part.locked .expr-preview { display: none; }

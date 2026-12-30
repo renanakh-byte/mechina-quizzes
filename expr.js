@@ -59,7 +59,14 @@
     }
     function term() {
       let n = juxt();
-      while (isOp("·") || isOp("/")) { const op = t[p++].v; n = { k: op === "·" ? "*" : "/", a: n, b: juxt() }; }
+      while (isOp("·") || isOp("/")) {
+        const op = t[p++].v;
+        if (op === "/" && isOp("(")) {
+          // מכנה בסוגריים נגמר בסוגר: (1)/(2)c² = חצי c²
+          n = { k: "/", a: n, b: power() };
+          while (startsFactor()) n = { k: "*", a: n, b: power(), imp: true };
+        } else n = { k: op === "·" ? "*" : "/", a: n, b: juxt() };
+      }
       return n;
     }
     const startsFactor = () => { const x = peek(); return x && (x.k === "num" || x.k === "var" || x.k === "fn" || (x.k === "op" && x.v === "(")); };
@@ -173,6 +180,61 @@
     return good >= 3;
   }
 
+  // ---------- האם הביטוי מצומצם? ----------
+  // מחזיר סיבה (טקסט) אם הביטוי הנכון של הסטודנט אינו מצומצם, אחרת null.
+  // simplest - הצורות המצומצמות (expr ו-alts), ranges - תחומי ההצבה
+  function unsimplified(n, simplest, ranges) {
+    const strip = (x) => (x && x.k === "()" ? strip(x.a) : x);
+    const isNum = (x) => strip(x).k === "num";
+    let why = null;
+    const visit = (x) => {
+      if (!x || why) return;
+      x = strip(x);
+      const a = strip(x.a), b = strip(x.b);
+      if (["+", "-", "*", "/"].includes(x.k) && a && b && isNum(a) && isNum(b) && !a.deg && !b.deg) {
+        const q = a.v / b.v;
+        if (x.k !== "/" || Number.isInteger(q) || (Number.isInteger(a.v) && Number.isInteger(b.v) && gcd(a.v, b.v) > 1)) why = "אפשר לחשב את הפעולה בין המספרים.";
+      }
+      if (!why && (x.k === "*" || x.k === "/") && b && b.k === "num" && b.v === 1) why = "כפל או חילוק ב-1 מיותרים.";
+      if (!why && x.k === "*" && a && a.k === "num" && a.v === 1) why = "כפל ב-1 מיותר.";
+      if (!why && (x.k === "+" || x.k === "-") && ((b && b.k === "num" && b.v === 0) || (a && a.k === "num" && a.v === 0))) why = "חיבור או חיסור של 0 מיותרים.";
+      if (!why && (x.k === "+" || x.k === "-")) {
+        const terms = [];
+        const flat = (y, sign) => { y = strip(y); if (y.k === "+" || y.k === "-") { flat(y.a, sign); flat(y.b, y.k === "-" ? -sign : sign); } else terms.push(y); };
+        flat(x, 1);
+        for (let i = 0; i < terms.length && !why; i++)
+          for (let j = i + 1; j < terms.length && !why; j++)
+            if (proportional(terms[i], terms[j], ranges)) why = "יש בביטוי איברים דומים שאפשר לכנס.";
+        if (why) return;
+      }
+      visit(x.a); visit(x.b);
+    };
+    visit(n);
+    if (why) return why;
+    const best = Math.min(...simplest.map(size));
+    return size(n) > best + 3 ? "אפשר לכתוב אותו בצורה קצרה יותר." : null;
+  }
+  const gcd = (a, b) => (b ? gcd(b, a % b) : Math.abs(a));
+  // שני איברים דומים: היחס ביניהם קבוע (למשל a ו-2a, או b·cos(α) ו-3b·cos(α))
+  function proportional(a, b, ranges) {
+    const names = [...new Set([...varsOf(a), ...varsOf(b)])];
+    let rnd = 777, ratio = null, good = 0;
+    const rand = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+    for (let trial = 0; trial < 20 && good < 4; trial++) {
+      const env = {};
+      for (const v of names) { const [lo, hi] = (ranges && ranges[v]) || (GREEK.includes(v) ? [10, 80] : [1, 10]); env[v] = lo + (hi - lo) * rand(); }
+      const r = evaluate(a, env) / evaluate(b, env);
+      if (!Number.isFinite(r) || r === 0) continue;
+      if (ratio === null) ratio = r;
+      else if (Math.abs(r - ratio) > 1e-7 * Math.max(1, Math.abs(ratio))) return false;
+      good++;
+    }
+    if (good < 3) return false;
+    // רק יחס של שבר פשוט (a ו-2a). a ו-a·sin(60°) אינם איברים דומים.
+    for (let d = 1; d <= 12; d++) if (Math.abs(ratio * d - Math.round(ratio * d)) < 1e-6) return true;
+    return false;
+  }
+
   // ---------- תצוגה בכתיב של האתר (שבר עם קו אופקי דרך rich) ----------
   const SUP = { 2: "²", 3: "³" };
   function show(n) {
@@ -208,5 +270,5 @@
   }
   const wrap = (n, kinds) => (kinds.includes(n.k) ? "(" + show(n) + ")" : show(n));
 
-  window.Expr = { parse, evaluate, equivalent, size, show, varsOf, GREEK };
+  window.Expr = { parse, evaluate, equivalent, unsimplified, size, show, varsOf, GREEK };
 })();

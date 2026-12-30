@@ -19,7 +19,9 @@
 //    parts: [
 //      { q, answer: 5.74, unit: "ס\"מ", hint, solution, mistakes: [[ערך שגוי, "רמז"]] }   - הקלדת מספר
 //      { q, options: ["$...$", ...], answer: 0, hints: [...], solution }                   - בחירה
+//      { q, expr: "m·tan(α)", mistakes: [["m·sin(α)", "רמז"]], solution }                  - הקלדת ביטוי (expr.js)
 //    ]
+//    בחירה שכל האפשרויות שלה ביטויים מוצגת אוטומטית כהקלדת ביטוי (ראו asExpr). keepChoice: true - נשארת בחירה.
 // ============================================================
 (function () {
   "use strict";
@@ -40,6 +42,21 @@
   };
   const close = (v, ans) => Math.abs(v - ans) <= Math.max(0.051, Math.abs(ans) * 0.006);
   const fmt = (n) => String(Math.round(n * 100) / 100);
+
+  // סעיף בחירה שכל האפשרויות שלו ביטויים ("הביעו את ... באמצעות ...") מוצג כשדה הקלדה:
+  // האפשרות הנכונה = expr, ושאר האפשרויות = טעויות מוכרות עם הרמזים שלהן.
+  // keepChoice: true בסעיף - נשאר בחירה מרובה. משוואות, אי-שוויונות וטקסט בעברית נשארים בחירה.
+  function asExpr(p) {
+    if (!p.options || p.graphs || p.keepOrder || p.keepChoice || !window.Expr) return p;
+    if (!p.options.every((o) => /^\$[^$]+\$$/.test(o.trim()) && !/[=<>≤≥]/.test(o))) return p;
+    try {
+      const trees = p.options.map((o) => Expr.parse(o));
+      if (!Expr.varsOf(trees[p.answer]).size) return p;
+      const { options, answer, hints, ...rest } = p;
+      return { ...rest, expr: options[answer].trim().slice(1, -1),
+        mistakes: [...(p.mistakes || []), ...options.map((o, j) => [o.trim().slice(1, -1), (hints && hints[j]) || p.hint || null]).filter((_, j) => j !== answer)] };
+    } catch (e) { return p; }
+  }
 
   // ---------- שרטוט ----------
   // size (לא חובה): { W, H, PAD, arc } - שרטוט קטן (דף המשפטים)
@@ -293,7 +310,7 @@
 
     const results = []; // לכל סעיף: { firstOk, attempts, first }
     const partEls = [];
-    const ansText = (p) => p.graphs ? "גרף " + LETTERS[p.answer] : p.options ? p.options[p.answer]
+    const ansText = (p) => p.graphs ? "גרף " + LETTERS[p.answer] : p.expr ? "$" + p.expr + "$" : p.options ? p.options[p.answer]
       : Array.isArray(p.answer) ? p.answer.map(fmt).join(", ") : fmt(p.answer);
 
     function partDone() {
@@ -319,19 +336,22 @@
       });
     }
 
-    q.parts.forEach((p, i) => {
+    q.parts.forEach((p0, i) => {
+      const p = asExpr(p0);
       const res = { firstOk: false, attempts: 0, first: null, mistake: null, revealed: false };
       results.push(res);
       const fb = el("div", { "aria-live": "polite" });
       const heb = String.fromCharCode(1488 + i); // א, ב, ג...
       let body;
 
-      const solved = (answerText) => {
+      // note (לא חובה): הערה לתשובה נכונה, למשל ביטוי שאינו מצומצם
+      const solved = (answerText, note) => {
         res.attempts++;
         if (res.first === null) { res.first = answerText; res.firstOk = true; }
         fb.replaceChildren(
           el("div", { class: "feedback good" },
             el("strong", {}, res.attempts === 1 ? "✓ נכון!" : `✓ נכון! (בניסיון ה-${res.attempts})`),
+            note ? el("div", { class: "expr-note" }, rich(note)) : null,
             p.solution ? el("div", { class: "explain" }, rich(p.solution)) : null)
         );
         partDone();
@@ -385,6 +405,90 @@
         });
         lock = () => { btns.forEach((b) => (b.disabled = true)); btns[order.indexOf(p.answer)].classList.add("correct"); };
         body = el("div", { class: "opt-grid graph-grid" }, btns);
+      } else if (p.expr) {
+        // הקלדת ביטוי (ראו expr.js): בדיקה לפי שקילות מספרית, הערה לביטוי שאינו מצומצם
+        const E = window.Expr;
+        const ref = E.parse(p.expr);
+        const simplest = [ref, ...(p.alts || []).map(E.parse)];
+        const mist = (p.mistakes || []).map(([s, msg]) => [E.parse(s), msg]);
+        const used = new Set([ref, ...mist.map((m) => m[0])].flatMap((t) => [...E.varsOf(t)]));
+        // אותיות שמותר להקליד: מהתשובה, מהטעויות ומהנוסחאות בשאלה
+        const allowed = new Set(used);
+        ((q.q + " " + p.q).match(/\$[^$]+\$/g) || []).forEach((m) =>
+          m.replace(/sin|cos|tan/g, " ").replace(/[A-Za-zα-ω]/g, (c) => allowed.add(c)));
+        const inp = el("input", {
+          class: "text-answer expr-answer", type: "text", dir: "ltr", placeholder: "הקלידו ביטוי",
+          autocomplete: "off", autocapitalize: "off", spellcheck: "false",
+          oninput: () => preview(), onkeydown: (e) => { if (e.key === "Enter") check(); },
+        });
+        const prev = el("div", { class: "expr-preview" });
+        function preview() {
+          inp.classList.remove("wrong");
+          if (!inp.value.trim()) return prev.replaceChildren();
+          try {
+            const t = E.parse(inp.value);
+            prev.replaceChildren(el("span", { class: "expr-prev-label" }, "הביטוי שלכם: "), el("span", {}, rich("$" + E.show(t) + "$")));
+          } catch (e) {
+            prev.replaceChildren(el("span", { class: "expr-prev-label" }, "…"));
+          }
+        }
+        // מקלדת כפתורים: מכניסה טקסט במקום הסמן (back = כמה תווים לחזור אחורה)
+        const put = (text, back = 0) => {
+          const s = inp.selectionStart ?? inp.value.length, e = inp.selectionEnd ?? s;
+          inp.value = inp.value.slice(0, s) + text + inp.value.slice(e);
+          const pos = s + text.length - back;
+          inp.focus();
+          inp.setSelectionRange(pos, pos);
+          preview();
+        };
+        const key = (label, text, back, cls) => el("button", {
+          type: "button", class: "expr-key" + (cls ? " " + cls : ""),
+          onmousedown: (e) => e.preventDefault(), // הסמן נשאר בשדה
+          onclick: () => (text === null ? backspace() : put(text, back)),
+        }, label);
+        const backspace = () => {
+          const s = inp.selectionStart ?? inp.value.length, e = inp.selectionEnd ?? s;
+          const from = s === e ? Math.max(0, s - 1) : s;
+          inp.value = inp.value.slice(0, from) + inp.value.slice(e);
+          inp.focus();
+          inp.setSelectionRange(from, from);
+          preview();
+        };
+        const vars = [...used].sort((a, b) => (E.GREEK.includes(a) - E.GREEK.includes(b)) || a.localeCompare(b));
+        const fracKey = el("span", { class: "frac" }, el("span", { class: "frac-num" }, "□"), el("span", { class: "frac-den" }, "□"));
+        const kb = el("div", { class: "expr-kb", dir: "ltr" },
+          ...vars.map((v) => key(v, v, 0, "var")),
+          key("sin", "sin(", 0), key("cos", "cos(", 0), key("tan", "tan(", 0), key("√", "√(", 0),
+          key(fracKey, "()/()", 4), key("x²", "²", 0), key("·", "·", 0), key("+", "+", 0), key("−", "-", 0),
+          key("(", "(", 0), key(")", ")", 0), key("°", "°", 0), key("⌫", null, 0, "del"));
+        const btn = el("button", { class: "btn", onclick: () => check() }, "בדיקה");
+        function check() {
+          if (inp.disabled) return;
+          let t;
+          try { t = E.parse(inp.value); } catch (e) {
+            fb.replaceChildren(el("div", { class: "hint-box" }, e.message + ". אפשר להיעזר בכפתורים."));
+            return;
+          }
+          const stray = [...E.varsOf(t)].filter((v) => !allowed.has(v));
+          if (stray.length) {
+            fb.replaceChildren(el("div", { class: "hint-box" }, rich(`האות $${stray[0]}$ לא מופיעה בשאלה. הביעו בעזרת $${vars.join(", ")}$.`)));
+            return;
+          }
+          const txt = "$" + E.show(t) + "$";
+          if (E.equivalent(t, ref, p.vars)) {
+            inp.classList.add("correct");
+            lock();
+            const why = E.unsimplified(t, simplest, p.vars);
+            solved(txt, why ? `הביטוי נכון, אבל אינו מצומצם: ${why} הצורה המצומצמת: $${E.show(ref)}$` : null);
+            return;
+          }
+          const m = mist.find(([mt]) => E.equivalent(t, mt, p.vars));
+          inp.classList.add("wrong");
+          wrong(txt, m ? m[1] : null);
+        }
+        lock = () => { inp.disabled = true; btn.style.display = "none"; kb.remove(); };
+        body = el("div", { class: "expr-box" },
+          el("div", { class: "num-row" }, inp, btn), prev, kb);
       } else if (p.options) {
         // בחירה מרובה - בדיקה מיידית
         // סדר האפשרויות מעורבב; orig = המספר המקורי של האפשרות
