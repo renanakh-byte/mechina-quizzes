@@ -22,7 +22,7 @@
 // שם מי שהכינה את השאלונים - מוצג מתחת לכותרת של כל שאלון.
 // אפשר לשנות לשאלון מסוים בעזרת author: "..." בתוך השאלון.
 // resultsUrl: כתובת אפליקציית האינטרנט של גיליון התוצאות (apps-script/README.md). ריק = בלי איסוף תוצאות.
-window.SITE = { author: "רננה חביב", resultsUrl: "" };
+window.SITE = { author: "רננה חביב", resultsUrl: "https://script.google.com/macros/s/AKfycbzsAqePq8DSFNJJPUMX4sDhuSeW6-h5WMViRW5tD1gF8aSV3elC9yIFzaLITaCt2MEZaA/exec" };
 
 window.QUIZZES = [
   // ==========================================================
