@@ -37,6 +37,14 @@ function setup() {
   ss.rename("תוצאות שאלונים - הגיליון הראשי");
 }
 
+// אחרי עדכון Code.gs: בונה מחדש את לשוניות הניתוח בגיליון הראשי ובגיליונות של כל המרצים (מריצים ידנית)
+function refreshSheets() {
+  buildAnalysis(master(), true);
+  rowsOf(master().getSheetByName(T.LECT)).forEach((r) => {
+    try { buildAnalysis(SpreadsheetApp.openById(r[3]), false); } catch (e) { Logger.log(r[1] + ": " + e); }
+  });
+}
+
 // ---------- בקשות מהאתר ----------
 function doGet() { return ContentService.createTextOutput("ok"); }
 
@@ -313,7 +321,8 @@ function buildAnalysis(ss, isMaster) {
           `select ${lec}Col3, Col6, Col5, max(Col12), max(Col8), max(Col8)-max(Col12), max(Col7), max(Col1) ` +
           `group by ${lec}Col3, Col6, Col5 order by ${lec}Col3, Col6, Col5 ` +
           `label ${lecL}Col3 'קבוצה', Col6 'סטודנט', Col5 'שאלון', max(Col12) 'ציון ראשון', max(Col8) 'ציון הכי גבוה', ` +
-          `max(Col8)-max(Col12) 'שיפור', max(Col7) 'ניסיונות', max(Col1) 'ניסיון אחרון' format max(Col1) 'dd/MM/yyyy HH:mm'`)],
+          `max(Col8)-max(Col12) 'שיפור', max(Col7) 'ניסיונות', max(Col1) 'ניסיון אחרון'`),
+          isMaster ? "I" : "H"], // עמודת התאריך: QUERY מחזיר מספר, הפורמט נקבע על התאים
         [isMaster ? "L" : "K", "סיכום לפי שאלון (ניסיון ראשון)", q(T.ATT, "M", isMaster, first(T.ATT),
           "select Col5, count(Col6), avg(Col8), min(Col8), max(Col8) group by Col5 order by Col5 " +
           "label Col5 'שאלון', count(Col6) 'סטודנטים', avg(Col8) 'ממוצע', min(Col8) 'הכי נמוך', max(Col8) 'הכי גבוה' format avg(Col8) '0'")],
@@ -370,9 +379,10 @@ function buildAnalysis(ss, isMaster) {
     }
     sh.getRange("A1:D1").setFontWeight("bold");
     sh.getRange("A2").setValue("בוחרים קבוצה בתא הצהוב. " + conf.note).setFontColor("#666");
-    conf.tables.forEach(([c, title, formula]) => {
+    conf.tables.forEach(([c, title, formula, dateCol]) => {
       sh.getRange(c + "3").setValue(title).setFontWeight("bold").setFontSize(12);
       sh.getRange(c + "4").setFormula(formula);
+      if (dateCol) sh.getRange(`${dateCol}5:${dateCol}`).setNumberFormat("dd/MM/yyyy HH:mm");
     });
     sh.setFrozenRows(4);
     sh.setColumnWidths(1, 18, 130);
