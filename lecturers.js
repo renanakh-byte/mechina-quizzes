@@ -11,5 +11,6 @@ window.LECTURER_QUIZZES = [
   "trig-kite",
   "trig-trapezoid",
   "trig-circle",
+  "cyclic-quad",
   "irrational-eq"
 ];
