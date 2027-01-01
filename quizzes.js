@@ -10877,6 +10877,7 @@ window.QUIZZES = [
         q: "בשרטוט מופיע הישר $y = 2x - 4$ (בקו מקווקו).",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-3, 7], y: [-3, 10],
             curves: [
               { f: (x) => 2 * x - 4, cls: "ghost", label: "y = 2x - 4", at: 6.2, dy: 4 },
@@ -10931,6 +10932,7 @@ window.QUIZZES = [
         q: "נתונים הגרף של $y = |x - 3|$ והישר $y = 2x$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-5, 6], y: [-4, 9],
             curves: [
               { f: (x) => Math.abs(x - 3), cls: "c1", label: "y = |x - 3|", at: 5.3 },
@@ -10977,6 +10979,7 @@ window.QUIZZES = [
         q: "נתונות הפונקציות $f(x) = |x + 1|$ ו-$g(x) = |2x - 4|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-3, 7], y: [-2, 10],
             curves: [
               { f: (x) => Math.abs(x + 1), cls: "c1", label: "f", at: -2.4, dy: -4 },
@@ -11022,14 +11025,15 @@ window.QUIZZES = [
         q: "נתונה הפונקציה $f(x) = |x - 1| + |x + 2|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-5, 5], y: [-1, 10],
             curves: [
               { f: (x) => Math.abs(x - 1) + Math.abs(x + 2), cls: "c1", label: "y = f(x)", at: 3.2, after: 0 },
               { f: () => 5, cls: "c2", label: "y = 5", at: -0.5, after: 1, dy: -2 }
             ],
             points: [
-              { x: -2, y: 3, label: "(-2, 3)", after: 0, below: true },
-              { x: 1, y: 3, label: "(1, 3)", after: 0, below: true },
+              { x: -2, y: 3, label: "(-2, 3)", after: 1, below: true },
+              { x: 1, y: 3, label: "(1, 3)", after: 1, below: true },
               { x: -3, y: 5, label: "(-3, 5)", after: 2 },
               { x: 2, y: 5, label: "(2, 5)", after: 2 }
             ]
@@ -11082,13 +11086,14 @@ window.QUIZZES = [
         q: "נתונה הפונקציה $f(x) = |x² - 4|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-4, 4], y: [-5, 9],
             curves: [
               { f: (x) => x * x - 4, cls: "ghost", label: "y = x² - 4", at: 3.3, dy: 16 },
               { f: (x) => Math.abs(x * x - 4), cls: "c1", label: "y = |x² - 4|", at: -3.2, after: 0 }
             ],
             points: [
-              { x: 0, y: 4, label: "(0, 4)", after: 0 },
+              { x: 0, y: 4, label: "(0, 4)", after: 3 },
               { x: -2, y: 0, after: 0 },
               { x: 2, y: 0, after: 0 }
             ],
@@ -11153,6 +11158,7 @@ window.QUIZZES = [
         q: "נתונה הפונקציה $f(x) = x² - 4|x| + 3$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-5, 5], y: [-3, 8],
             curves: [
               { f: (x) => x * x - 4 * x + 3, cls: "ghost", label: "y = x² - 4x + 3", at: -0.6 },
@@ -11214,6 +11220,7 @@ window.QUIZZES = [
         q: "נתונה הפונקציה $f(x) = |x² - 6x + 5|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-1, 7], y: [-5, 8],
             curves: [
               { f: (x) => x * x - 6 * x + 5, cls: "ghost", label: "y = x² - 6x + 5", at: 3, dy: 40 },
@@ -11266,6 +11273,7 @@ window.QUIZZES = [
         q: "נתונות הפונקציות $f(x) = |x² - 1|$ ו-$g(x) = |x + 1|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-4, 4], y: [-1, 8],
             curves: [
               { f: (x) => Math.abs(x * x - 1), cls: "c1", label: "f", at: -2.6, dy: -4 },
@@ -11311,6 +11319,7 @@ window.QUIZZES = [
         q: "נתונים הגרף של $f(x) = |x² - 2x - 3|$ והישר $y = x + 1$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-3, 6], y: [-5, 10],
             curves: [
               { f: (x) => x * x - 2 * x - 3, cls: "ghost", label: "y = x² - 2x - 3", at: 1, dy: 34 },
@@ -11363,6 +11372,7 @@ window.QUIZZES = [
         q: "נתונה הפונקציה $f(x) = |x² - 4x|$ והישר $y = x + m$ ($m$ פרמטר).",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-2, 6], y: [-3, 9],
             curves: [
               { f: (x) => Math.abs(x * x - 4 * x), cls: "c1", label: "y = |x² - 4x|", at: -1.1, dy: 4 }
@@ -11530,6 +11540,7 @@ window.QUIZZES = [
         q: "נתונה הפונקציה $f(x) = |x³ - 1|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-3, 3], y: [-3, 10],
             curves: [
               { f: (x) => x ** 3 - 1, cls: "ghost", label: "y = x³ - 1", at: -1.2, dy: 30 },
@@ -11585,6 +11596,7 @@ window.QUIZZES = [
         q: "נתונה הפונקציה $f(x) = |x³ - 3x|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-3, 3], y: [-3, 6],
             curves: [
               { f: (x) => x ** 3 - 3 * x, cls: "ghost", label: "y = x³ - 3x", at: -2.3, dy: 40 },
@@ -11659,6 +11671,7 @@ window.QUIZZES = [
         q: "נתונות הפונקציות $f(x) = |x³ - x|$ ו-$g(x) = |x|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-2.5, 2.5], y: [-1, 5],
             ystep: 1,
             curves: [
@@ -11806,6 +11819,7 @@ window.QUIZZES = [
         q: "נתונות הפונקציות $f(x) = |x³ - 4x|$ והישר $y = 3x$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-3, 3.5], y: [-3, 12],
             curves: [
               { f: (x) => x ** 3 - 4 * x, cls: "ghost", label: "y = x³ - 4x", at: -2.4, dy: 46 },
@@ -11939,6 +11953,7 @@ window.QUIZZES = [
         q: "נתונה הפונקציה $f(x) = |x⁴ - 5x² + 4|$.",
         figure: {
           plot: {
+            scaleAtEnd: true,
             x: [-3, 3], y: [-3, 7],
             curves: [
               { f: (x) => x ** 4 - 5 * x * x + 4, cls: "ghost", label: "y = x⁴ - 5x² + 4", at: 1.5, dy: 50 },
@@ -12066,6 +12081,7 @@ window.QUIZZES = [
         level: 3,
         q: "פתרו את המשוואה $√(x + 3) = x - 3$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-4, 9], y: [-5, 6],
             curves: [
@@ -12097,6 +12113,7 @@ window.QUIZZES = [
         level: 3,
         q: "פתרו את המשוואה $√(2x - 1) = √(x + 4)$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-5, 9], y: [-1, 5],
             curves: [
@@ -12122,6 +12139,7 @@ window.QUIZZES = [
         level: 3,
         q: "נתונה המשוואה $√(x - 5) = √(3 - x)$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-1, 9], y: [-1, 4],
             curves: [
@@ -12142,7 +12160,7 @@ window.QUIZZES = [
             mistakes: [[-4, "$x - 5 = 3 - x$, ולכן $2x = 8$."]],
             solution: "$x - 5 = 3 - x$, ולכן $2x = 8$ ו-$x = 4$." },
           { q: "מהו הפתרון של המשוואה?", options: ["אין פתרון: $x = 4$ אינו בתחום ההגדרה", "$x = 4$", "$x = 3$ או $x = 5$", "אינסוף פתרונות"], answer: 0,
-            hints: [null, "הציבו $x = 4$ במשוואה המקורית: $√(-1) = √(-1)$. זה לא מוגדר.", "עבור $x = 3$ אגף שמאל הוא $√(-2)$.", "בשרטוט שני הגרפים לא נפגשים בכלל."],
+            hints: [null, "הציבו $x = 4$ במשוואה המקורית: $√(-1) = √(-1)$. זה לא מוגדר.", "עבור $x = 3$ אגף שמאל הוא $√(-2)$.", "אין אף x שבו שני האגפים מוגדרים, ולכן אין גם x שבו הם שווים."],
             solution: "התחום ריק, ולכן אין פתרון. $x = 4$ הוא פתרון זר שנוצר מההעלאה בריבוע. בשרטוט: שני הגרפים לא נפגשים." }
         ]
       },
@@ -12151,6 +12169,7 @@ window.QUIZZES = [
         level: 4,
         q: "פתרו את המשוואה $x + √(x - 2) = 4$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-1, 9], y: [-4, 5],
             curves: [
@@ -12171,7 +12190,7 @@ window.QUIZZES = [
             solution: "$x - 2 ≥ 0$, ולכן $x ≥ 2$." },
           { q: "מבודדים את השורש: $√(x - 2) = 4 - x$. באיזה תחום יכול להיות פתרון?", options: ["$2 ≤ x ≤ 4$", "$x ≥ 2$", "$x ≥ 4$", "$x ≤ 4$"], answer: 0,
             hints: [null, "שורש אינו שלילי, ולכן גם $4 - x ≥ 0$.", "אם $x > 4$, אגף ימין $4 - x$ שלילי.", "צריך גם את תחום ההגדרה $x ≥ 2$."],
-            solution: "תחום ההגדרה $x ≥ 2$, ובנוסף $4 - x ≥ 0$, כלומר $x ≤ 4$. ביחד: $2 ≤ x ≤ 4$ (מסומן בשרטוט)." },
+            solution: "תחום ההגדרה $x ≥ 2$, ובנוסף $4 - x ≥ 0$, כלומר $x ≤ 4$. ביחד: $2 ≤ x ≤ 4$." },
           { q: "פתרו את המשוואה.", answer: [3],
             mistakes: [[[3, 6], "$x = 6$ אינו בתחום $2 ≤ x ≤ 4$. בדיקה: $6 + √4 = 8 ≠ 4$."], [[6], "$x = 6$ אינו בתחום $2 ≤ x ≤ 4$. בדיקה: $6 + √4 = 8$."]],
             hint: "העלו בריבוע: $x - 2 = (4 - x)²$.",
@@ -12183,6 +12202,7 @@ window.QUIZZES = [
         level: 3,
         q: "פתרו את המשוואה $√((2x + 6) / (x - 1)) = 2$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-9, 9], y: [0, 6],
             curves: [
@@ -12209,6 +12229,7 @@ window.QUIZZES = [
         level: 4,
         q: "פתרו את המשוואה $√((x² - 5) / (x + 1)) = 1$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-6, 7], y: [-1, 4],
             curves: [
@@ -12239,6 +12260,7 @@ window.QUIZZES = [
         level: 4,
         q: "פתרו את המשוואה $x + √x - 6 = 0$ בעזרת ההצבה $t = √x$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-1, 11], y: [-4, 7],
             curves: [
@@ -12271,6 +12293,7 @@ window.QUIZZES = [
         level: 4,
         q: "פתרו את המשוואה $√(x / (x - 3)) = x / 2$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-5, 8], y: [-3, 5],
             curves: [
@@ -12308,6 +12331,7 @@ window.QUIZZES = [
         level: 4,
         q: "פתרו את המשוואה $√(x + 1) + 2 / √(x + 1) = 3$.",
         figure: {
+          atEnd: true,
           plot: {
             x: [-2, 7], y: [0, 7],
             curves: [

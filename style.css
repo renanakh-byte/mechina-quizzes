@@ -482,6 +482,7 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .geo-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: start; }
 .geo-layout.nofig { grid-template-columns: minmax(0, 760px); }
 .geo-fig-col { position: sticky; top: 10px; display: grid; gap: 10px; justify-items: center; }
+.geo-fig-col[hidden] { display: none; }
 .geo-fig-wrap { width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
 .geo-fig { width: 100%; height: auto; display: block; direction: ltr; }
 .geo-seg { stroke: var(--text); stroke-width: 2.4; stroke-linecap: round; }

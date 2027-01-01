@@ -15,6 +15,7 @@
 //      aux: { segments: [...], points: [...], right: [...] }  - בניית עזר (מוצגת בלחיצה)
 //    }
 //    figure אינו חובה: בלי figure השאלה מוצגת בלי שרטוט.
+//    figure.atEnd: true          - השרטוט מוצג רק אחרי שכל הסעיפים נפתרו (כשאפשר לקרוא ממנו את התשובות)
 //    missing: "..."              - (סעיף עם כמה פתרונות) רמז כשחסרים פתרונות
 //    parts: [
 //      { q, answer: 5.74, unit: "ס\"מ", hint, solution, mistakes: [[ערך שגוי, "רמז"]] }   - הקלדת מספר
@@ -179,9 +180,11 @@
   //   k: { min: -1, max: 6, step: 0.5, value: 2 }      - ישר y = k עם מכוון
   //   k: { name: "m", line: "y = x + m", f: (x, m) => x + m, ... }  - ישר אחר שתלוי בפרמטר
   //   xnums: false, ynums: false                      - בלי מספרים על הצירים (כדי שלא יקראו את התשובה מהשרטוט)
+  //   scaleAtEnd: true                                - רשת ומספרים על הצירים מופיעים רק אחרי שכל הסעיפים נפתרו
   // }
   // after: i - הפריט מופיע רק אחרי שסעיף i נפתר (מתחילים מ-0)
-  function drawPlot(plot, stage, kVal, mini) {
+  function drawPlot(plot, stage, kVal, mini, nParts) {
+    const noScale = plot.scaleAtEnd && nParts != null && stage < nParts;
     const W = mini ? 230 : 460, H = mini ? 170 : 360, PAD = mini ? 8 : 30;
     const [x0, x1] = plot.x, [y0, y1] = plot.y;
     const X = (x) => PAD + ((x - x0) / (x1 - x0)) * (W - 2 * PAD);
@@ -201,7 +204,7 @@
     const grid = svgEl("g", { class: "grid" });
     for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) grid.append(svgEl("line", { x1: X(x), y1: PAD, x2: X(x), y2: H - PAD }));
     for (let y = Math.ceil(y0 / ystep) * ystep; y <= y1; y += ystep) grid.append(svgEl("line", { x1: PAD, y1: Y(y), x2: W - PAD, y2: Y(y) }));
-    svg.append(grid);
+    if (!noScale) svg.append(grid);
 
     // תחומי פתרון
     (plot.shade || []).filter(vis).forEach((s) => {
@@ -221,9 +224,9 @@
       const tstep = step * ((x1 - x0) / step > 12 ? 2 : 1);
       const tystep = ystep * ((y1 - y0) / ystep > 12 ? 2 : 1);
       for (let x = Math.ceil(x0 / tstep) * tstep; x <= x1 - 0.01; x += tstep)
-        if (plot.xnums !== false && Math.abs(x) > 1e-9 && x > x0 + 0.01) ticks.append(svgEl("text", { x: X(x), y: yAx + 15, "text-anchor": "middle" }, String(+x.toFixed(2))));
+        if (!noScale && plot.xnums !== false && Math.abs(x) > 1e-9 && x > x0 + 0.01) ticks.append(svgEl("text", { x: X(x), y: yAx + 15, "text-anchor": "middle" }, String(+x.toFixed(2))));
       for (let y = Math.ceil(y0 / tystep) * tystep; y <= y1 - 0.01; y += tystep)
-        if (plot.ynums !== false && Math.abs(y) > 1e-9 && y > y0 + 0.01) ticks.append(svgEl("text", { x: xAx - 6, y: Y(y) + 5, "text-anchor": "end" }, String(+y.toFixed(2))));
+        if (!noScale && plot.ynums !== false && Math.abs(y) > 1e-9 && y > y0 + 0.01) ticks.append(svgEl("text", { x: xAx - 6, y: Y(y) + 5, "text-anchor": "end" }, String(+y.toFixed(2))));
       ticks.append(svgEl("text", { x: W - PAD + 4, y: yAx - 8, class: "axis-name", "text-anchor": "end" }, "x"));
       ticks.append(svgEl("text", { x: xAx + 8, y: PAD + 4, class: "axis-name" }, "y"));
       svg.append(ticks);
@@ -281,7 +284,7 @@
     let kVal = plot && plot.k ? plot.k.value : null;
     const figWrap = el("div", { class: "geo-fig-wrap" });
     const renderFig = () => q.figure && figWrap.replaceChildren(
-      plot ? drawPlot(plot, current, kVal, false) : drawFigure(q.figure, auxShown));
+      plot ? drawPlot(plot, current, kVal, false, q.parts.length) : drawFigure(q.figure, auxShown));
     renderFig();
 
     // מכוון לישר y = k
@@ -308,6 +311,7 @@
         }, "💡 רמז: בניית עזר")
       : null;
 
+    let figCol = null, layout = null;
     const results = []; // לכל סעיף: { firstOk, attempts, first }
     const partEls = [];
     const ansText = (p) => p.graphs ? "גרף " + LETTERS[p.answer] : p.expr ? "$" + p.expr + "$" : p.options ? p.options[p.answer]
@@ -316,6 +320,7 @@
     function partDone() {
       current++;
       if (plot) renderFig();
+      if (figCol && current >= q.parts.length) { figCol.hidden = false; layout.classList.remove("nofig"); }
       if (current < q.parts.length) {
         partEls[current].classList.remove("locked");
         const inp = partEls[current].querySelector("input");
@@ -580,15 +585,15 @@
       partEls.push(partEl);
     });
 
+    const atEnd = !!(q.figure && q.figure.atEnd);
+    figCol = q.figure ? el("div", { class: "geo-fig-col", hidden: atEnd }, figWrap, kBox, auxBtn) : null;
+    layout = el("div", { class: "geo-layout" + (q.figure && !atEnd ? "" : " nofig") }, figCol, el("div", { class: "geo-parts" }, partEls));
     root.replaceChildren(
       el("div", { class: "geo-head" },
         null // הרמה (level) נשמרת בקובץ לסידור השאלות, ולא מוצגת לסטודנטים
       ),
       el("p", { class: "question" }, rich(q.q)),
-      el("div", { class: "geo-layout" + (q.figure ? "" : " nofig") },
-        q.figure ? el("div", { class: "geo-fig-col" }, figWrap, kBox, auxBtn) : null,
-        el("div", { class: "geo-parts" }, partEls)
-      )
+      layout
     );
   }
 
