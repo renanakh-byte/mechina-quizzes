@@ -15,5 +15,6 @@ window.LECTURER_QUIZZES = [
   "tangents",
   "abs-graphs",
   "abs-1",
+  "abs-2",
   "irrational-eq"
 ];
