@@ -198,7 +198,7 @@
   //                                   הדפדפן זוכר את המצב; ?teacher=off מבטל.
   const params = new URLSearchParams(location.search);
   // שאלונים שפוצלו: קישורים ישנים (?quiz=abs-1, #/abs-1) מובילים לשאלונים החדשים
-  const QUIZ_ALIAS = { "abs-1": ["abs-eq", "abs-ineq"], "abs-2": ["abs-eq", "abs-ineq"] };
+  const QUIZ_ALIAS = { "abs-1": ["abs-eq", "abs-ineq"], "abs-2": ["abs-eq-2", "abs-ineq-2"] };
   const onlyQuiz = [...new Set((params.get("quiz") || "").split(",").map((s) => s.trim()).filter(Boolean)
     .flatMap((s) => QUIZ_ALIAS[s] || [s]))];
   const onlyTopic = (params.get("topic") || "").trim();
@@ -217,8 +217,8 @@
       topics: [topic], sub: [sub], src: qz.title }));
   }
   const bankById = Object.fromEntries(POOL.map((q) => [q.id, q]));
-  // was: מזהה ישן של השאלה (לפני פיצול שאלון), כדי שקישורי שאלון משולב ישנים ימשיכו לעבוד
-  POOL.forEach((q) => { if (q.was && !bankById[q.was]) bankById[q.was] = q; });
+  // was: מזהה ישן (או רשימת מזהים) של השאלה (לפני פיצול שאלון), כדי שקישורי שאלון משולב ישנים ימשיכו לעבוד
+  POOL.forEach((q) => [].concat(q.was || []).forEach((w) => { if (!bankById[w]) bankById[w] = q; }));
   const SUBS = BANK.subtopics || {};
   const allSubs = Object.values(SUBS).flat();
   // תתי-הנושאים שהיו בגרסה הראשונה (לשמירות ישנות בלי known)
