@@ -1071,10 +1071,6 @@
         el("span", {}, `נענו ${answered} · ציון עד עכשיו ${score}%`)
       ),
       el("div", { class: "nav-row" },
-        el("button", {
-          class: "nav-arrow", disabled: state.i === 0, title: "השאלה הקודמת",
-          onclick: () => goTo(quiz, questions, state, state.i - 1),
-        }, "→ הקודמת"),
         el("div", { class: "nav-dots" },
           questions.map((_, j) => {
             const r = state.results[j];
@@ -1087,15 +1083,14 @@
             }, String(j + 1));
           })
         ),
-        state.i < total - 1
-          ? el("button", { class: "nav-arrow", title: "השאלה הבאה", onclick: () => goTo(quiz, questions, state, state.i + 1) }, "הבאה ←")
-          : el("button", {
-              class: "nav-arrow finish" + (allDone ? " ready" : ""),
-              onclick: () => {
-                if (!allDone && !confirm(`ענית על ${answered} מתוך ${total} שאלות. לסיים בכל זאת?`)) return;
-                renderResults(quiz, questions, state);
-              },
-            }, "סיום ✓")
+        el("button", {
+          class: "nav-arrow finish" + (allDone ? " ready" : ""),
+          title: "סיום הבוחן והצגת התוצאות",
+          onclick: () => {
+            if (!allDone && !confirm(`ענית על ${answered} מתוך ${total} שאלות. לסיים בכל זאת?`)) return;
+            renderResults(quiz, questions, state);
+          },
+        }, "סיום ✓")
       )
     );
   }
