@@ -7,5 +7,6 @@ window.LECTURER_QUIZZES = [
   "trig-rectangle",
   "trig-square",
   "trig-rhombus",
+  "trig-parallelogram",
   "irrational-eq"
 ];
