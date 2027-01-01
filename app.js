@@ -368,7 +368,7 @@
   const shareUrl = (key, value) => `${siteUrl}?${key}=${encodeURIComponent(value)}`;
 
   // כפתור שמעתיק קישור (לא מפעיל את מה שמתחתיו)
-  const copyBtn = (url, label = "🔗 העתקת קישור") => {
+  const copyBtn = (url, label = "🔗 העתק קישור לסטודנטים") => {
     const btn = el("button", { class: "copy-btn", type: "button", title: decodeURIComponent(url) }, label);
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -691,7 +691,7 @@
 
   // ---------- מרצה: העתקת קישור לשאלון, עם או בלי איסוף תוצאות ----------
   const lecShareBtn = (q) => el("button", { class: "copy-btn", type: "button",
-    onclick: (e) => { e.stopPropagation(); openShareDialog(q); } }, "🔗 העתקת קישור");
+    onclick: (e) => { e.stopPropagation(); openShareDialog(q); } }, "🔗 העתק קישור לסטודנטים");
   async function openShareDialog(q) {
     const body = el("div", { class: "modal card", role: "dialog" }, el("p", { class: "hint" }, "טוען…"));
     const overlay = el("div", { class: "modal-bg" }, body);
