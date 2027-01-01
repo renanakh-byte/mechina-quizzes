@@ -2,5 +2,6 @@
 // הקובץ מתעדכן אוטומטית מכפתורי "אצל המרצים" במצב מורה. אפשר גם לערוך אותו ידנית: רשימת id של שאלונים.
 window.LECTURER_QUIZZES = [
   "transformations",
+  "transformations-2",
   "irrational-eq"
 ];
