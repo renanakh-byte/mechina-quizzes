@@ -581,7 +581,7 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 /* ---------- דף המשפטים ---------- */
 .theorems-link { color: var(--primary); font-weight: 600; text-decoration: none; }
 .theorems-link:hover { text-decoration: underline; }
-.theorems-home { margin: -12px 0 20px; }
+.theorems-home { margin: -12px 0 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .theorems-quiz { margin: -6px 0 14px; font-size: .92rem; }
 .theorems-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
 .theorems-toc a { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card);

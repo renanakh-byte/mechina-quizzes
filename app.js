@@ -982,7 +982,13 @@
       showTeacher && lecResults() ? lecturerPanel() : null,
       el("h1", {}, lecturer ? "שאלונים למרצים" : title),
       el("p", { class: "subtitle" }, visible.length === 1 ? "שאלון אחד זמין" : `${visible.length} שאלונים זמינים`),
-      visible.some(usesTheorems) ? el("p", { class: "theorems-home" }, theoremsLink("📚 דף המשפטים בגאומטריה ובטריגונומטריה")) : null,
+      // דף המשפטים: מופיע אם יש שאלון שמשתמש בו; אצל המרצים גם אם הודלק "אצל המרצים" (theorems ב-lecturers.js)
+      THEOREMS.length && (visible.some(usesTheorems) || (lecturer && lecturerSet.has("theorems")) || (showTeacher && !lecturer))
+        ? el("div", { class: "theorems-home" },
+            theoremsLink("📚 דף המשפטים בגאומטריה ובטריגונומטריה"),
+            showTeacher ? copyBtn(theoremsUrl) : null,
+            showTeacher && !lecturer ? lecturerToggle({ id: "theorems" }) : null)
+        : null,
       showTeacher && !lecturer && topics.length
         ? el("div", { class: "topic-links" },
             el("span", {}, "קישור לנושא שלם:"),
