@@ -1053,16 +1053,22 @@
     if (old) old.replaceWith(navBar(quiz, questions, state));
   }
 
+  // ציון: כל שאלה שווה אותו משקל, והמשקל מתחלק שווה בין הסעיפים שלה (נכון בניסיון ראשון)
+  const nParts = (q) => (q && q.parts && q.parts.length) || 1;
+  const credit = (r) => !r ? 0 : r.parts && r.parts.length ? r.parts.filter((p) => p.firstOk).length / r.parts.length : r.correct ? 1 : 0;
+  const goodParts = (r) => !r ? 0 : r.parts && r.parts.length ? r.parts.filter((p) => p.firstOk).length : r.correct ? 1 : 0;
+
   function navBar(quiz, questions, state) {
     const total = questions.length;
     const answered = state.results.filter(Boolean).length;
-    const good = state.results.filter((r) => r && r.correct).length;
+    const got = state.results.reduce((s, r) => s + credit(r), 0);
+    const score = Math.round((got / total) * 100);
     const allDone = answered === total;
     return el("div", { class: "quiz-nav" },
       el("div", { class: "progress" }, el("div", { style: `width:${(answered / total) * 100}%` })),
       el("div", { class: "progress-label" },
         el("span", {}, `שאלה ${state.i + 1} מתוך ${total}`),
-        el("span", {}, `נענו ${answered} · ${good} נכונות בניסיון ראשון`)
+        el("span", {}, `נענו ${answered} · ציון עד עכשיו ${score}%`)
       ),
       el("div", { class: "nav-row" },
         el("button", {
@@ -1279,7 +1285,9 @@
       state.results[i] || { q: qq.q, correct: false, skipped: true, attempts: 0, userAnswerText: "", correctText: "" }
     );
     const good = results.filter((r) => r.correct).length;
-    const pct = total ? Math.round((good / total) * 100) : 0;
+    const pct = total ? Math.round((results.reduce((s, r) => s + credit(r), 0) / total) * 100) : 0;
+    const partsTotal = questions.reduce((s, q) => s + nParts(q), 0);
+    const partsGood = results.reduce((s, r) => s + goodParts(r), 0);
     const retryMode = results.some((r) => r.attempts > 1) || quiz.questions.some((q) => String(q.type).startsWith("graph-") || q.type === "geo");
     saveBest(quiz.id, pct);
     const sendBox = collect && student ? el("div", { class: "send-status" }) : null;
@@ -1297,7 +1305,9 @@
       el("div", { class: "card" },
         el("p", { class: "subtitle", style: "margin:0" }, "הציון שלך"),
         el("div", { class: "result-score" }, `${pct}%`),
-        el("p", {}, `${good} תשובות נכונות${retryMode ? " בניסיון הראשון" : ""} מתוך ${total}. ${msg}`),
+        el("p", {}, partsTotal > total
+          ? `${partsGood} סעיפים נכונים${retryMode ? " בניסיון הראשון" : ""} מתוך ${partsTotal} (בכל השאלות). כל שאלה שווה ${Math.round(100 / total * 10) / 10}% מהציון, מחולק בין הסעיפים שלה. ${msg}`
+          : `${good} תשובות נכונות${retryMode ? " בניסיון הראשון" : ""} מתוך ${total}. ${msg}`),
         sendBox,
         el("div", { class: "actions" },
           el("button", { class: "btn", onclick: () => startQuiz(quiz) }, "לנסות שוב"),
@@ -1310,10 +1320,11 @@
                   el("div", {}, `${i + 1}. `, rich(r.q.replace(/\{f\}/g, "$f(x)$").replace(/\{g\}/g, "$g(x)$").replace(/\{p\}/g, "הנקודה"))),
                   el("small", {}, "לא נענתה")
                 )
-              : el("div", { class: "review-item " + (r.correct ? "good" : "bad") },
+              : el("div", { class: "review-item " + (r.correct ? "good" : credit(r) > 0 ? "partial" : "bad") },
                   el("div", {}, `${i + 1}. `, rich(r.q)),
                   el("small", {}, r.attempts > 1 ? "התשובה הראשונה שלך: " : "התשובה שלך: ", rich(r.userAnswerText)),
-                  r.attempts > 1 ? el("small", {}, `נפתר אחרי ${r.attempts} ניסיונות`) : null,
+                  r.parts && r.parts.length > 1 ? el("small", {}, `סעיפים נכונים בניסיון הראשון: ${goodParts(r)} מתוך ${r.parts.length}`)
+                    : r.attempts > 1 ? el("small", {}, `נפתר אחרי ${r.attempts} ניסיונות`) : null,
                   r.correct ? null : el("small", {}, "התשובה הנכונה: ", rich(r.correctText))
                 )
           )

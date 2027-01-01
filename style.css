@@ -138,6 +138,7 @@ h1 { font-size: 1.6rem; margin: 0 0 6px; }
 .review-item { border-inline-start: 4px solid var(--border); padding: 8px 12px; background: var(--bg); border-radius: 8px; }
 .review-item.good { border-color: var(--good); }
 .review-item.bad { border-color: var(--bad); }
+.review-item.partial { border-color: #f59e0b; }
 .review-item small { color: var(--muted); display: block; }
 
 @media (max-width: 480px) {
