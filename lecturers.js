@@ -3,5 +3,6 @@
 window.LECTURER_QUIZZES = [
   "transformations",
   "transformations-2",
+  "trig-triangles",
   "irrational-eq"
 ];
