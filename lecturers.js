@@ -16,5 +16,6 @@ window.LECTURER_QUIZZES = [
   "abs-graphs",
   "abs-1",
   "abs-2",
-  "irrational-eq"
+  "irrational-eq",
+  "irrational-ineq"
 ];
