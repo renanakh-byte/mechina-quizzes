@@ -14,5 +14,6 @@ window.LECTURER_QUIZZES = [
   "cyclic-quad",
   "tangents",
   "abs-graphs",
+  "abs-1",
   "irrational-eq"
 ];
