@@ -197,7 +197,10 @@
   //   ?teacher                     -> מצב מורה: רואים הכל (גם hidden) + כפתורי העתקת קישור.
   //                                   הדפדפן זוכר את המצב; ?teacher=off מבטל.
   const params = new URLSearchParams(location.search);
-  const onlyQuiz = (params.get("quiz") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  // שאלונים שפוצלו: קישורים ישנים (?quiz=abs-1, #/abs-1) מובילים לשאלונים החדשים
+  const QUIZ_ALIAS = { "abs-1": ["abs-eq", "abs-ineq"], "abs-2": ["abs-eq", "abs-ineq"] };
+  const onlyQuiz = [...new Set((params.get("quiz") || "").split(",").map((s) => s.trim()).filter(Boolean)
+    .flatMap((s) => QUIZ_ALIAS[s] || [s]))];
   const onlyTopic = (params.get("topic") || "").trim();
   const topicsOf = (q) => [].concat(q.topic || []);
   const siteUrl = location.origin + location.pathname;
@@ -214,6 +217,8 @@
       topics: [topic], sub: [sub], src: qz.title }));
   }
   const bankById = Object.fromEntries(POOL.map((q) => [q.id, q]));
+  // was: מזהה ישן של השאלה (לפני פיצול שאלון), כדי שקישורי שאלון משולב ישנים ימשיכו לעבוד
+  POOL.forEach((q) => { if (q.was && !bankById[q.was]) bankById[q.was] = q; });
   const SUBS = BANK.subtopics || {};
   const allSubs = Object.values(SUBS).flat();
   // תתי-הנושאים שהיו בגרסה הראשונה (לשמירות ישנות בלי known)
@@ -886,7 +891,8 @@
   // ---------- ניתוב פשוט לפי # ----------
   function route() {
     if (window.THEOREMS_ONLY) { renderTheorems(); return; }
-    const id = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    const raw = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+    const id = QUIZ_ALIAS[raw] ? QUIZ_ALIAS[raw][0] : raw;
     const quiz = visible.find((q) => q.id === id);
     if (quiz) startQuiz(quiz);
     else if (id === "build" && teacher && !lecturer && !limited) renderBuilder();
