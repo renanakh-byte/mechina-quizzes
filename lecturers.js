@@ -10,5 +10,6 @@ window.LECTURER_QUIZZES = [
   "trig-parallelogram",
   "trig-kite",
   "trig-trapezoid",
+  "trig-circle",
   "irrational-eq"
 ];
