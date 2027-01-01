@@ -13,5 +13,6 @@ window.LECTURER_QUIZZES = [
   "trig-circle",
   "cyclic-quad",
   "tangents",
+  "abs-graphs",
   "irrational-eq"
 ];
