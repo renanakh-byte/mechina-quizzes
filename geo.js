@@ -513,7 +513,9 @@
                 wrong(p.options[orig], (p.hints && p.hints[orig]) || p.hint);
               }
             },
-          }, el("b", { class: "opt-letter" }, LETTERS[j] + "."), rich(p.options[orig]))
+          }, el("b", { class: "opt-letter" }, LETTERS[j] + "."),
+            // עוטפים בטקסט אחד: אחרת כל חלק (עברית, x, נוסחה) הופך לעמודה נפרדת בכפתור ה-flex
+            el("span", { class: "opt-text" }, rich(p.options[orig])))
         );
         lock = () => { btns.forEach((b) => (b.disabled = true)); btns[order.indexOf(p.answer)].classList.add("correct"); };
         body = el("div", { class: "opt-grid" }, btns);
