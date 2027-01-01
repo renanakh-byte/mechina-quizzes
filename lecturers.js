@@ -4,5 +4,6 @@ window.LECTURER_QUIZZES = [
   "transformations",
   "transformations-2",
   "trig-triangles",
+  "trig-rectangle",
   "irrational-eq"
 ];
