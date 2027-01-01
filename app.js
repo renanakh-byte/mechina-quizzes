@@ -452,13 +452,241 @@
     const fill = () => box.replaceChildren(
       el("h2", {}, `שלום ${lecInfo.name} 👋`),
       el("p", {}, "כשמעתיקים קישור לשאלון אפשר לבחור קבוצה. הסטודנטים שנכנסים דרך הקישור מקלידים שם, והתוצאות שלהם נכנסות לגיליון שלך."),
-      lecInfo.sheetUrl ? el("p", {}, el("a", { class: "copy-btn", href: lecInfo.sheetUrl, target: "_blank", rel: "noopener" }, "📊 גיליון התוצאות שלי")) : null,
+      el("div", { class: "card-share" },
+        el("a", { class: "btn", href: "#/results" }, "📈 התוצאות של הסטודנטים שלי"),
+        lecInfo.sheetUrl ? el("a", { class: "copy-btn", href: lecInfo.sheetUrl, target: "_blank", rel: "noopener" }, "📊 גיליון התוצאות שלי") : null),
       el("h3", {}, "הקבוצות שלי (קורסים וסמסטרים)"),
       groupsEditor({ lec: lecCode }, lecInfo.groups, (g) => (lecInfo.groups = g)));
     if (lecInfo) fill();
     else loadLecInfo().then(fill).catch((e) =>
       box.replaceChildren(el("div", { class: "feedback bad" }, "לא הצלחנו לטעון את הפרטים שלך: " + e.message)));
     return box;
+  }
+
+  // ---------- מרצה: התוצאות של הסטודנטים שלו בלבד (#/results) ----------
+  //   אותו מידע כמו בגיליון, מחושב כאן מהשורות של הקבוצות של המרצה (lecturer.results ב-Code.gs)
+  const RV = { g: "", quiz: "", find: "", tab: "stu", open: "", at: {} }; // הבחירות בדף, נשמרות בזמן הגלישה
+  let resData = null;
+  const normName = (s) => String(s).trim().replace(/\s+/g, " ").toLowerCase();
+  const heCmp = (a, b) => String(a).localeCompare(String(b), "he", { numeric: true });
+  const fmtDate = (t) => (t ? new Date(t).toLocaleString("he-IL", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
+  const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN);
+  const groupRows = (rows, keyFn) => {
+    const m = new Map();
+    rows.forEach((r) => { const k = keyFn(r); if (!m.has(k)) m.set(k, []); m.get(k).push(r); });
+    return [...m.values()];
+  };
+  const pctBar = (v) => isNaN(v) ? "" : el("span", { class: "res-bar " + (v >= 75 ? "hi" : v >= 50 ? "mid" : "lo") },
+    el("span", { class: "track" }, el("i", { style: `width:${Math.max(0, Math.min(100, v))}%` })), el("b", {}, Math.round(v) + "%"));
+
+  // טבלה עם מיון בלחיצה על כותרת, ושורת פירוט שנפתחת בלחיצה על שורה (opts.detail)
+  function dataTable(cols, rows, opts = {}) {
+    const wrap = el("div", { class: "res-table-wrap" });
+    if (!rows.length) { wrap.append(el("p", { class: "res-empty" }, "אין עדיין נתונים.")); return wrap; }
+    let sortI = opts.sort == null ? -1 : opts.sort, dir = opts.dir || 1;
+    const draw = () => {
+      const list = rows.slice();
+      if (sortI >= 0) {
+        const get = cols[sortI].get;
+        list.sort((a, b) => {
+          const x = get(a), y = get(b);
+          return (typeof x === "number" && typeof y === "number" ? x - y : heCmp(x, y)) * dir;
+        });
+      }
+      const body = [];
+      list.forEach((r) => {
+        const key = opts.detail && opts.key(r);
+        const open = key && RV.open === key;
+        body.push(el("tr", {
+          class: (opts.detail ? "clickable" : "") + (open ? " open" : ""),
+          onclick: opts.detail ? () => { RV.open = open ? "" : key; draw(); } : null,
+        }, cols.map((c) => el("td", { class: c.cls || "" }, c.show ? c.show(r) : c.get(r)))));
+        if (open) body.push(el("tr", { class: "res-detail" }, el("td", { colspan: cols.length }, opts.detail(r, draw))));
+      });
+      wrap.replaceChildren(el("table", { class: "res-table" },
+        el("thead", {}, el("tr", {}, cols.map((c, i) => el("th", {
+          class: c.cls || "", title: "מיון",
+          onclick: () => { dir = sortI === i ? -dir : 1; sortI = i; draw(); },
+        }, c.label, sortI === i ? (dir > 0 ? " ▲" : " ▼") : "")))),
+        el("tbody", {}, body)));
+    };
+    draw();
+    return wrap;
+  }
+
+  function renderLecturerResults() {
+    const box = el("div", {}, el("p", { class: "hint" }, "טוען את התוצאות…"));
+    const reload = el("button", { class: "copy-btn", type: "button" }, "🔄 רענון");
+    const load = async () => {
+      reload.disabled = true;
+      try { resData = await api("lecturer.results", { lec: lecCode }); draw(); }
+      catch (e) {
+        box.replaceChildren(el("div", { class: "feedback bad" }, "לא הצלחנו לטעון את התוצאות: " + e.message),
+          /פעולה לא מוכרת/.test(e.message) ? el("p", { class: "hint" }, "צריך לעדכן את הסקריפט של הגיליון לגרסה החדשה (apps-script/README.md).") : null);
+      }
+      reload.disabled = false;
+    };
+    reload.addEventListener("click", load);
+    show(
+      el("div", { class: "title-row" }, el("h1", {}, "📈 התוצאות של הסטודנטים שלי"), reload),
+      el("p", {}, el("a", { href: "#", class: "back-link" }, "→ חזרה לשאלונים")),
+      box);
+
+    function draw() {
+      const D = resData;
+      if (!D.groups.length) {
+        box.replaceChildren(el("p", { class: "subtitle" }, "עוד אין לך קבוצות. יוצרים קבוצה בדף הראשי, ושולחים לסטודנטים קישור לשאלון שאוסף תוצאות לקבוצה."));
+        return;
+      }
+      if (RV.g && !D.groups.some((g) => g.id === RV.g)) RV.g = "";
+      const gName = Object.fromEntries(D.groups.map((g) => [g.id, g.name]));
+      const att = D.att.map((r) => ({ t: r[0], g: r[1], quiz: String(r[2]), name: String(r[3]), n: +r[4], score: +r[5], good: +r[6], total: +r[7], min: +r[8] }));
+      const ans = D.ans.map((r) => ({ g: r[0], quiz: String(r[1]), name: String(r[2]), n: +r[3], qn: +r[4] || r[4], title: String(r[5]), part: String(r[6]),
+        topic: String(r[7]), sub: String(r[8]), ok: +r[9], tries: +r[10], first: String(r[11]), mistake: String(r[12]), revealed: +r[13] }));
+      const quizNames = [...new Set(att.map((a) => a.quiz))].sort(heCmp);
+      if (RV.quiz && !quizNames.includes(RV.quiz)) RV.quiz = "";
+      const inScope = (r) => (!RV.g || r.g === RV.g) && (!RV.quiz || r.quiz === RV.quiz);
+      const A = att.filter(inScope), S = ans.filter(inScope);
+      const S1 = S.filter((r) => r.n === 1); // הניסיון הראשון של כל סטודנט
+      const multiG = !RV.g && D.groups.length > 1;
+      const gCol = multiG ? [{ label: "קבוצה", get: (r) => gName[r.g] || "" }] : [];
+      const qCol = RV.quiz ? [] : [{ label: "שאלון", get: (r) => r.quiz }];
+
+      // בחירת קבוצה ושאלון
+      const select = (value, options, onPick) => {
+        const s = el("select", { class: "group-select" }, options.map(([v, t]) => el("option", { value: v }, t)));
+        s.value = value;
+        s.addEventListener("change", () => { onPick(s.value); RV.open = ""; draw(); });
+        return s;
+      };
+      const filters = el("div", { class: "res-filters" },
+        el("label", {}, el("span", {}, "קבוצה:"), select(RV.g, [["", "כל הקבוצות"], ...D.groups.map((g) => [g.id, g.name])], (v) => (RV.g = v))),
+        el("label", {}, el("span", {}, "שאלון:"), select(RV.quiz, [["", "כל השאלונים"], ...quizNames.map((q) => [q, q])], (v) => (RV.quiz = v))));
+
+      const students = new Set(A.map((a) => a.g + "|" + normName(a.name))).size;
+      const stats = el("div", { class: "res-stats" },
+        el("div", {}, el("b", {}, students), el("span", {}, "סטודנטים")),
+        el("div", {}, el("b", {}, A.length), el("span", {}, "הגשות")),
+        el("div", {}, el("b", {}, A.some((a) => a.n === 1) ? Math.round(mean(A.filter((a) => a.n === 1).map((a) => a.score))) + "%" : "–"), el("span", {}, "ממוצע בניסיון ראשון")));
+
+      const TABS = [["stu", "👤 סטודנטים"], ["qs", "❓ שאלות וסעיפים"], ["top", "📚 נושאים"], ["mis", "⚠️ טעויות חוזרות"]];
+      const tabs = el("div", { class: "res-tabs", role: "tablist" }, TABS.map(([id, t]) =>
+        el("button", { type: "button", class: "res-tab" + (RV.tab === id ? " on" : ""), role: "tab", "aria-selected": RV.tab === id ? "true" : "false",
+          onclick: () => { RV.tab = id; RV.open = ""; draw(); } }, t)));
+
+      const section = (title, note, ...content) => el("section", { class: "card res-sec" }, el("h2", {}, title), note ? el("p", { class: "hint" }, note) : null, content);
+      let content;
+
+      if (RV.tab === "stu") {
+        const rows = groupRows(A, (a) => a.g + "|" + normName(a.name) + "|" + a.quiz).map((list) => {
+          list.sort((a, b) => a.n - b.n || a.t - b.t);
+          const first = list[0], last = list[list.length - 1], best = Math.max(...list.map((a) => a.score));
+          return { key: first.g + "|" + normName(first.name) + "|" + first.quiz, g: first.g, name: last.name, quiz: first.quiz,
+            first: first.score, best, imp: best - first.score, tries: list.length, last: last.t, list };
+        });
+        const find = el("input", { class: "text-answer res-find", type: "search", placeholder: "🔍 חיפוש סטודנט", value: RV.find });
+        const detail = (r, redraw) => {
+          const n = RV.at[r.key] || r.list[r.list.length - 1].n;
+          const at = r.list.find((a) => a.n === n) || r.list[r.list.length - 1];
+          const parts = S.filter((x) => x.g === r.g && x.quiz === r.quiz && normName(x.name) === normName(r.name) && x.n === at.n)
+            .sort((a, b) => (a.qn - b.qn) || heCmp(a.part, b.part));
+          return el("div", { class: "res-student" },
+            r.list.length > 1 ? el("div", { class: "res-attempts" }, el("span", {}, "ניסיון:"), r.list.map((a) =>
+              el("button", { type: "button", class: "nav-dot" + (a.n === at.n ? " current" : ""),
+                onclick: (e) => { e.stopPropagation(); RV.at[r.key] = a.n; redraw(); } }, String(a.n)))) : null,
+            el("p", { class: "res-att-head" }, `ניסיון ${at.n} · ${fmtDate(at.t)} · ציון ${Math.round(at.score)}% · ${at.good} מתוך ${at.total} נכונים בניסיון ראשון · ${at.min} דקות`),
+            dataTable([
+              { label: "שאלה", get: (x) => x.qn, show: (x) => x.qn + (x.part ? ` ${x.part}` : ""), cls: "num" },
+              { label: "כותרת", get: (x) => x.title, cls: "wide" },
+              { label: "נכון בניסיון ראשון", get: (x) => x.ok, show: (x) => (x.ok ? el("span", { class: "ok" }, "✓") : el("span", { class: "no" }, "✗")), cls: "num" },
+              { label: "ניסיונות", get: (x) => x.tries, cls: "num" },
+              { label: "תשובה ראשונה", get: (x) => x.first },
+              { label: "טעות (הרמז שקיבל)", get: (x) => x.mistake, cls: "wide" },
+              { label: "הציג פתרון", get: (x) => x.revealed, show: (x) => (x.revealed ? "כן" : ""), cls: "num" },
+            ], parts));
+        };
+        const stuTable = () => dataTable([
+          ...gCol,
+          { label: "סטודנט", get: (r) => r.name },
+          ...qCol,
+          { label: "ציון ראשון", get: (r) => r.first, show: (r) => pctBar(r.first) },
+          { label: "ציון הכי גבוה", get: (r) => r.best, show: (r) => pctBar(r.best) },
+          { label: "שיפור", get: (r) => r.imp, show: (r) => (r.imp > 0 ? "+" + Math.round(r.imp) : r.imp ? Math.round(r.imp) : "–"), cls: "num" },
+          { label: "ניסיונות", get: (r) => r.tries, cls: "num" },
+          { label: "ניסיון אחרון", get: (r) => r.last, show: (r) => fmtDate(r.last) },
+        ], rows.filter((r) => !RV.find || normName(r.name).includes(normName(RV.find))), { sort: multiG ? 1 : 0, detail, key: (r) => r.key });
+        const stuBox = el("div", {}, stuTable());
+        find.addEventListener("input", () => { RV.find = find.value; stuBox.replaceChildren(stuTable()); });
+        const summary = groupRows(A.filter((a) => a.n === 1), (a) => a.quiz).map((list) => ({
+          quiz: list[0].quiz, count: list.length, avg: mean(list.map((a) => a.score)),
+          min: Math.min(...list.map((a) => a.score)), max: Math.max(...list.map((a) => a.score)) }));
+        content = [
+          section("ציונים לפי סטודנט ושאלון", "ציון ראשון מול ציון הכי גבוה: רואים אם יש שיפור בין הניסיונות. לחיצה על שורה מציגה את התשובות של הסטודנט.",
+            find, stuBox),
+          RV.quiz && summary.length <= 1 ? null : section("סיכום לפי שאלון (ניסיון ראשון)", null, dataTable([
+            { label: "שאלון", get: (r) => r.quiz, cls: "wide" },
+            { label: "סטודנטים", get: (r) => r.count, cls: "num" },
+            { label: "ממוצע", get: (r) => r.avg, show: (r) => pctBar(r.avg) },
+            { label: "הכי נמוך", get: (r) => r.min, show: (r) => Math.round(r.min) + "%", cls: "num" },
+            { label: "הכי גבוה", get: (r) => r.max, show: (r) => Math.round(r.max) + "%", cls: "num" },
+          ], summary, { sort: 0 })),
+        ];
+      } else if (RV.tab === "qs") {
+        const perPart = groupRows(S1, (r) => r.quiz + "|" + r.qn + "|" + r.part).map((l) => ({ ...l[0], rate: mean(l.map((x) => x.ok)) * 100, count: l.length }));
+        const mistakes = groupRows(S1.filter((r) => r.mistake), (r) => r.quiz + "|" + r.qn + "|" + r.part + "|" + r.mistake).map((l) => ({ ...l[0], count: l.length }));
+        content = [
+          section("הצלחה בכל שאלה וסעיף", "בלי שמות. לפי הניסיון הראשון של כל סטודנט. השאלות הקשות ביותר למעלה.", dataTable([
+            ...qCol,
+            { label: "שאלה", get: (r) => r.qn, cls: "num" },
+            { label: "כותרת", get: (r) => r.title, cls: "wide" },
+            { label: "סעיף", get: (r) => r.part, cls: "num" },
+            { label: "הצליחו בניסיון ראשון", get: (r) => r.rate, show: (r) => pctBar(r.rate) },
+            { label: "ענו", get: (r) => r.count, cls: "num" },
+          ], perPart, { sort: qCol.length + 3 })),
+          section("הטעויות הנפוצות בכל סעיף", null, dataTable([
+            ...qCol,
+            { label: "שאלה", get: (r) => r.qn, cls: "num" },
+            { label: "סעיף", get: (r) => r.part, cls: "num" },
+            { label: "טעות", get: (r) => r.mistake, cls: "wide" },
+            { label: "סטודנטים", get: (r) => r.count, cls: "num" },
+          ], mistakes, { sort: qCol.length + 3, dir: -1 })),
+        ];
+      } else if (RV.tab === "top") {
+        const bySub = groupRows(S1, (r) => r.topic + "|" + r.sub).map((l) => ({ ...l[0], rate: mean(l.map((x) => x.ok)) * 100, count: l.length }));
+        const byTopic = groupRows(S1, (r) => r.topic).map((l) => ({ ...l[0], rate: mean(l.map((x) => x.ok)) * 100, count: l.length }));
+        content = [
+          section("לפי נושא", "בלי שמות. לפי הניסיון הראשון. נושא שמופיע בכמה שאלונים נספר יחד. הנושאים הקשים ביותר למעלה.", dataTable([
+            { label: "נושא", get: (r) => r.topic, cls: "wide" },
+            { label: "הצלחה בניסיון ראשון", get: (r) => r.rate, show: (r) => pctBar(r.rate) },
+            { label: "תשובות", get: (r) => r.count, cls: "num" },
+          ], byTopic, { sort: 1 })),
+          section("לפי נושא ותת-נושא", null, dataTable([
+            { label: "נושא", get: (r) => r.topic },
+            { label: "תת-נושא", get: (r) => r.sub, cls: "wide" },
+            { label: "הצלחה בניסיון ראשון", get: (r) => r.rate, show: (r) => pctBar(r.rate) },
+            { label: "תשובות", get: (r) => r.count, cls: "num" },
+          ], bySub, { sort: 2 })),
+        ];
+      } else {
+        const real = S1.filter((r) => r.mistake && !r.mistake.startsWith("תשובה:")); // טעויות שהאתר מזהה
+        const top = groupRows(real, (r) => r.mistake).map((l) => ({ ...l[0], count: l.length }));
+        const bySub = groupRows(real, (r) => r.sub + "|" + r.mistake).map((l) => ({ ...l[0], count: l.length }));
+        content = [
+          section("הטעויות שחוזרות הכי הרבה", "בלי שמות. טעויות שהאתר מזהה (והרמז שהסטודנט קיבל), כולל טעות שחוזרת בשאלות ובשאלונים שונים.", dataTable([
+            { label: "טעות (הרמז)", get: (r) => r.mistake, cls: "wide" },
+            { label: "כמה פעמים", get: (r) => r.count, cls: "num" },
+          ], top, { sort: 1, dir: -1 })),
+          section("לפי תת-נושא", null, dataTable([
+            { label: "תת-נושא", get: (r) => r.sub },
+            { label: "טעות (הרמז)", get: (r) => r.mistake, cls: "wide" },
+            { label: "כמה פעמים", get: (r) => r.count, cls: "num" },
+          ], bySub, { sort: 2, dir: -1 })),
+        ];
+      }
+      box.replaceChildren(filters, stats, tabs, ...content.filter(Boolean));
+    }
+    if (resData) draw();
+    load();
   }
 
   // ---------- מרצה: העתקת קישור לשאלון, עם או בלי איסוף תוצאות ----------
@@ -663,6 +891,7 @@
     if (quiz) startQuiz(quiz);
     else if (id === "build" && teacher && !lecturer && !limited) renderBuilder();
     else if (id === "lecturers" && teacher && !lecturer && !limited) renderLecturersAdmin();
+    else if (id === "results" && lecResults() && !limited) renderLecturerResults();
     else if (id === "theorems" && THEOREMS.length) location.replace(theoremsUrl); // קישורים ישנים
     else renderHome();
     window.scrollTo(0, 0);

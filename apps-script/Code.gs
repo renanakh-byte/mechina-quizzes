@@ -69,6 +69,7 @@ function handle(d) {
       const L = lecturerBy(d.lec);
       return { name: L.name, sheetUrl: L.url, groups: groupsOf(L.code) };
     }
+    case "lecturer.results": return lecturerResults(lecturerBy(d.lec));
     case "group.add": return groupAdd(lecturerBy(d.lec), d.name);
     case "group.rename": return groupRename(lecturerBy(d.lec), d.gid, d.name);
     case "group.delete": return groupDelete(lecturerBy(d.lec), d.gid);
@@ -182,6 +183,21 @@ function writeLists(L) {
   const names = ["הכל"].concat(groupsOf(L.code).map((g) => g.name));
   sh.getRange("B:B").clearContent();
   sh.getRange(1, 2, names.length, 1).setValues(names.map((n) => [n]));
+}
+
+// התוצאות של הקבוצות של המרצה בלבד (לדף "התוצאות שלי" באתר)
+function lecturerResults(L) {
+  const ms = master();
+  const gname = {};
+  rowsOf(ms.getSheetByName(T.GROUPS)).forEach((r) => { if (r[1] === L.code) gname[r[0]] = r[2]; });
+  const time = (v) => (v instanceof Date ? v.getTime() : 0);
+  // ניסיונות: [זמן, מזהה קבוצה, שאלון, סטודנט, ניסיון מספר, ציון, נכונות, מתוך, דקות, מזהה ניסיון]
+  const att = rowsOf(ms.getSheetByName(T.ATT)).filter((r) => gname[r[3]])
+    .map((r) => [time(r[0]), r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[12]]);
+  // תשובות: [מזהה קבוצה, שאלון, סטודנט, ניסיון מספר, שאלה, כותרת, סעיף, נושא, תת-נושא, נכון, ניסיונות, תשובה ראשונה, טעות, הציג פתרון]
+  const ans = rowsOf(ms.getSheetByName(T.ANS)).filter((r) => gname[r[3]])
+    .map((r) => [r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], r[15], r[16] ? 1 : 0]);
+  return { groups: Object.keys(gname).map((id) => ({ id, name: gname[id] })), att, ans };
 }
 
 // ---------- ניהול מרצים (רק עם מפתח העורך) ----------
